@@ -414,7 +414,7 @@ function makeEngine(QS, prog, G, rnd = Math.random){
       if (big === 1){ o.relics = relicPick(S, 2, 1); if (chance(.6)) o.note = G.addNote(chOf(S.stage)); }
       o.cards = cardPick(S, 3 + (rel(S, 'key') ? 1 : 0), big); S.fight = null; S.phase = 'reward'; S.offer = o; return 'win';
     }
-    if (S.hp <= 0){ S.phase = 'lose'; S.lostTo = F.foes[F.by ?? live(F)[0]].id; M.lose = (M.lose || 0) + 1; S.fight = null; const o = {ups:[]}; xpOut(S, o); checkGoals(S, o); back(S); S.offer = o; return 'lose'; }
+    if (S.hp <= 0){ S.phase = 'lose'; S.lostTo = (F.foes[F.by] || F.foes[live(F)[0]]).id; M.lose = (M.lose || 0) + 1; S.fight = null; const o = {ups:[]}; xpOut(S, o); checkGoals(S, o); back(S); S.offer = o; return 'lose'; }
     return null;
   }
   const pay = (S, n) => { M.ink += n; S.stats.ink += n; };
@@ -460,9 +460,16 @@ function makeEngine(QS, prog, G, rnd = Math.random){
   }
   /* 저장된 판 이어 하기. 없어진 문항·카드는 갈아 끼우고, 쓸 수 없는 판이면 null */
   function fixRun(S){
-    if (S?.v !== 3 || !G.made(S.stage) || !Array.isArray(S.map) || S.party?.length !== 3 || S.party.some(h => !HEROES[h])) return null; const F = S.fight;
-    const good = c => byCard[c.c] && CARDS[c.c]; S.deck = S.deck.filter(good); if (S.deck.length < 5) S.deck.push(...startDeck(S.stage).slice(0, 5));
+    const n = (o, l) => l.split(' ').every(k => Number.isFinite(o?.[k])), all = (l, ok) => Array.isArray(l) && l.every(x => ok(x)), good = c => isObj(c) && own(CARDS, c.c) && byCard[c.c], F = S?.fight, o = S?.offer;
+    if (S?.v !== 3 || !Number.isInteger(S.stage) || !G.made(S.stage) || !Number.isInteger(S.diff) || !DIFF[S.diff] || !n(S, 'hp maxhp coin scale streak') || !n(S.stats, 'n right crit typed cleared best wins ink xp') || S.party?.length !== 3 || !all(S.party, h => own(HEROES, h))) return null;
+    if (![S.deck, S.recent, S.log, S.relics, S.items, S.goals, S.stats.wrong, S.stats.gear].every(Array.isArray) || !all(S.map, r => all(r, x => own(NODE, x?.t) && Array.isArray(x.to))) || !S.map.length || !S.map.every((r, i) => r.every(x => x.to.every(k => S.map[i + 1]?.[k]))) || (S.pos ? !S.map[S.pos[0]]?.[S.pos[1]] : S.phase !== 'map')) return null;
+    const relics = l => l == null || all(l, r => own(RELICS, r)), won = o => all(o.ups, h => own(HEROES, h)) && (!o.goals || all(o.goals, g => own(RUNGOALS, g))) && (!o.nw || all(o.nw.heroes, h => own(HEROES, h)) && all(o.nw.traits, t => own(TRAITS, t)));
+    const place = {map:() => 1, clear:() => !o || won(o), lose:() => !o || won(o), rest:() => o, event:() => own(EVENTS, S.event?.id) && (S.event.stage === 'ask' || typeof S.event.out === 'string'), chest:() => o && relics(o.relics), reward:() => o && relics(o.relics) && all(o.cards, c => own(CARDS, c)) && won(o) && all([].concat(o.foes || o.foe), f => own(FOES, f)) && (!o.item || own(SUPPLY, o.item)),
+      shop:() => o && all(o.l, x => own({card:CARDS, relic:RELICS, item:SUPPLY}[x?.k] || {}, x?.v) && n(x, 'p')), battle:() => F && own(NODE, F.kind) && n(F, 'energy block turn') && F.energy >= 0 && F.energy < 100 && n(F.ch, S.party.join(' ')) && [F.tn, F.used, F.once].every(isObj) && F.foes?.length && Number.isInteger(F.at) && F.foes[F.at] && all(F.foes, f => own(FOES, f?.id) && Number.isInteger(f.move) && n(f, 'ehp emax eblock burn str pow mark')) && [F.draw, F.discard, F.hand].every(Array.isArray)};
+    if (!own(place, S.phase) || !place[S.phase]()) return null;
+    S.relics = S.relics.filter(r => own(RELICS, r)); S.items = S.items.filter(i => own(SUPPLY, i)); S.goals = S.goals.filter(g => own(RUNGOALS, g?.id)); S.stats.wrong = S.stats.wrong.filter(id => own(QS, id)); S.deck = S.deck.filter(good); if (S.deck.length < 5) S.deck.push(...startDeck(S.stage).slice(0, 5));
     if (F){ for (const k of ['draw','discard','hand']) F[k] = F[k].filter(good); for (const c of F.hand) if (!QS[c.q]) c.q = nextQ(S, c); if (!F.hand.length && !F.draw.length && !F.discard.length) F.draw = shuffle(S.deck.map(c => ({...c}))); }
+    const a = S.open, aq = a && (a.at === 'event' ? a.q : F?.hand[a.i]?.q); if (a && !(own(QS, aq) && (a.stage !== 'spot' || QS[aq].seg) && (a.at === 'event' ? EVENTS[S.event?.id]?.opts[S.event.opt] : S.party.includes(a.h)) && all(a.order, k => '123'.includes(k)) && typeof a.expr === 'string' && (a.cut == null || Array.isArray(a.cut)) && all(a.tape, Number.isFinite))) S.open = null;   // 풀던 문제를 이을 수 없으면 창만 닫음
     return S;
   }
   return {newRun, fixRun, aim, alive, rate, weak, reach, enter, leave, startFight, play, judge, ruled, rulings, verdict, skill, ready, useItem, takeHint, endTurn, intent, canPlay, cost, settle, shuffle, best, power, tired, matches, again, critMul, squad, wrongs, reward, buy, service, rest, eventDo, eventQ, eventAnswer, takeRelic, drawCards, row, goalView, goalInk, growth};

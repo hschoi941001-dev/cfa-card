@@ -8,20 +8,31 @@ const subjOf = q => CARDS[q.card] ? chOf(CARDS[q.card].st) : -1;     // 문항�
 const goalsOf = ch => GOALS[ch] || [];
 // 시험일 기본값과 시험일 창의 단추. 다음 응시 기간으로 넘어갈 때 여기만 고침
 const EXAM = {day:'2027-05-11', name:"'27년 5월 응시 기간", note:'5월 11일(화)~17일(월). 접수 마감은 미국 동부 시각 2월 10일'};
-const zeros = (n, l) => Array.from({length:n}, (_, i) => (Array.isArray(l) && l[i]) || 0);   // 과목이나 층이 늘어나도 있던 값은 그대로 두고 새 칸만 0
+const zeros = (n, l) => Array.from({length:n}, (_, i) => Number.isFinite(l?.[i]) ? l[i] : 0);   // 과목이나 층이 늘어나도 있던 값은 그대로 두고 새 칸만 0
 
 function newMeta(){
   const heroes = {}; for (const h in HEROES) heroes[h] = {lv:1, xp:0, g:0, sk:[null,null,null], tr:[null,null], w:null, a:null, spec:[]};
   return {v:1, ink:40, heroes, inv:[], uid:1, supply:{coffee:1}, stars:{}, notes:[], ach:[], office:{}, floor:zeros(CHAPTERS.length), diffs:zeros(STAGES.length), days:0, lastDay:'', daily:null,
     seenStory:[], foes:{}, relics:[], got:[], goals:zeros(CHAPTERS.length), exam:EXAM.day, trig:[], camp:[], saga:{}, lose:0, st:{right:0, n:0, crit:0, typed:0, redo:0, lift:0, best:0, win:0, runs:0, heavy:0, defs:0, wall:0, skill:0, goal:0, newbie:0, combo:0, multi:0}, party:['pen','shield','abacus']};
 }
-// 저장본을 읽을 때 빠진 칸을 채움. 버전이 올라가도 기록을 버리지 않음
+const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), own = (t, k) => Object.prototype.hasOwnProperty.call(t, k);
+// 저장본을 읽을 때 빠진 칸을 채움. 버전이 올라가도 기록을 버리지 않음. 종류가 다른 값은 처음 값으로 되돌리고, 표에 없는 번호는 뺌
 function fixMeta(m){
-  const d = newMeta(); if (!m || typeof m !== 'object') return d;
-  const o = {...d, ...m, st:{...d.st, ...m.st}, heroes:{...d.heroes}};
-  for (const h in d.heroes) o.heroes[h] = {...d.heroes[h], ...(m.heroes || {})[h]};
-  o.floor = zeros(CHAPTERS.length, m.floor); o.goals = zeros(CHAPTERS.length, m.goals); o.diffs = zeros(STAGES.length, m.diffs);
-  o.party = [...new Set((o.party || []).filter(h => HEROES[h] && (!HEROES[h].need || o.got.includes('h-' + h))))]; if (o.party.length !== 3) o.party = d.party;
+  const d = newMeta(); if (!isObj(m)) return d;
+  const kind = v => Array.isArray(v) ? 'list' : v === null ? 'none' : typeof v, n = v => Number.isFinite(v), some = (o, ok) => Object.fromEntries(Object.entries(isObj(o) ? o : {}).filter(([k, v]) => ok(v, k)));
+  const num = (v, lo, hi) => n(v) ? Math.min(hi, Math.max(lo, Math.floor(v))) : lo, o = {...d, ...m}; for (const k in d) if (d[k] !== null && kind(m[k]) !== kind(d[k])) o[k] = d[k];
+  o.st = {...d.st, ...some(m.st, n)}; o.foes = some(o.foes, n); o.saga = some(o.saga, n); o.supply = some(o.supply, (v, k) => own(SUPPLY, k) && n(v)); o.office = some(o.office, (v, k) => own(OFFICE, k) && Number.isInteger(v) && v >= 0 && v <= OFFICE[k].cost.length);
+  o.stars = some(o.stars, v => isObj(v) && [0,1,2,3].includes(v.s) && Array.isArray(v.got)); o.relics = o.relics.filter(r => own(RELICS, r)); o.notes = o.notes.filter(i => Number.isInteger(i) && NOTES[i]); o.camp = o.camp.filter(n);
+  for (const k of ['got','ach','seenStory','trig','met']) if (k in o) o[k] = Array.isArray(o[k]) ? o[k].filter(x => typeof x === 'string') : [];
+  if (!isObj(o.daily) || !Array.isArray(o.daily.q) || !o.daily.q.every(x => isObj(x) && DAILY[x.i])) o.daily = null; if (!/^(\d{4}-\d\d-\d\d)?$/.test(o.exam)) o.exam = d.exam;
+  o.inv = o.inv.filter(x => isObj(x) && n(x.u) && /^[wa]-/.test(x.k) && own(x.k[0] === 'w' ? HEROES : ACCS, x.k.slice(2)) && Number.isInteger(x.g) && GRADE[x.g] && (x.x == null || own(AFFIX, x.x)));
+  const worn = u => o.inv.some(x => x.u === u) ? u : null; o.heroes = {};
+  for (const h in d.heroes){
+    const H = o.heroes[h] = {...d.heroes[h], ...(isObj(m.heroes?.[h]) && m.heroes[h])}; H.lv = num(H.lv, 1, MAXLV); H.g = num(H.g, 0, 4); if (!n(H.xp)) H.xp = 0; if (!Array.isArray(H.spec)) H.spec = [];
+    H.w = worn(H.w); H.a = worn(H.a); H.sk = HEROES[h].skills.map((l, i) => l.some(s => s.id === H.sk?.[i]) ? H.sk[i] : null); H.tr = TRAIT_LV.map((_, i) => own(TRAITS, H.tr?.[i]) ? H.tr[i] : null);
+  }
+  o.floor = zeros(CHAPTERS.length, m.floor).map((v, i) => num(v, 0, CHAPTERS[i].st.length)); o.goals = zeros(CHAPTERS.length, m.goals).map((v, i) => num(v, 0, goalsOf(i).length)); o.diffs = zeros(STAGES.length, m.diffs).map(v => num(v, 0, DIFF.length - 1));
+  o.party = [...new Set(o.party.filter(h => own(HEROES, h) && (!HEROES[h].need || o.got.includes('h-' + h))))]; if (o.party.length !== 3) o.party = d.party;
   return o;
 }
 function makeMeta(M, QS, prog, rnd = Math.random){
@@ -167,13 +178,17 @@ function makeMeta(M, QS, prog, rnd = Math.random){
   return {M, byCard, view, seen, open, openTrait, needNow, unlock, traitSlots, setTrait, freeTrait, combos, paper, long, ready, made, isOpen, nth, topOf, ids, goalAt, goalOf, claimGoal, passInfo, find, isW, gearName, gearText, rollGrade, addGear, wornBy, equip, unequip, sell, SELL, mates, fuse, kit, squad, onAnswer, starLeft, addXp, openSkill, pickSkill, promoteInfo, promote, today, bump, claimDaily, claimAll, achState, claimAch, readyCount, buyOffice, addNote};
 }
 
-/* 기록 옮기기: 압축한 글자 코드 */
+/* 기록 옮기기: 압축한 글자 코드.
+   코드는 남에게서 받을 수도 있고 화면은 innerHTML로 그리므로, 저장본에 나올 수 없는 것이 하나라도 있으면 통째로 받지 않음.
+   글이 올 수 있는 칸은 TEXT에 적힌 것만이고 나머지는 숫자. 글자도 이름, 날짜, 안내 글에 쓰는 것만. 글이 들어가는 칸을 새로 만들면 TEXT에 더할 것 */
+const PLAIN = /^(?:[\w가-힣 .,:%+−×÷-]|& )*$/, TEXT = new Set('ach at c cards cut d day exam expr fix foe foes from goals got h heroes id item items k kind last lastDay lastEnc log lostTo met on order out party phase prev q recent relics seen seenStory sk spec stage t tr traits trig ups v wrong x'.split(' '));
+const plain = (v, key = '', deep = 0) => v === null || typeof v === 'boolean' || (typeof v === 'number' ? Number.isFinite(v) : typeof v === 'string' ? TEXT.has(key) && v.length <= 200 && PLAIN.test(v) : deep < 12 && Object.entries(v).every(([k, x]) => k !== '__proto__' && PLAIN.test(k) && plain(x, Array.isArray(v) ? key : k, deep + 1)));
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const pipe = async (u, t) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(t)).arrayBuffer());
 async function packCode(o){ const raw = new TextEncoder().encode(JSON.stringify(o)); if (typeof CompressionStream === 'undefined') return 'CF0' + b64(raw); return 'CF1' + b64(await pipe(raw, new CompressionStream('deflate-raw'))); }
 async function unpackCode(s){
-  s = s.replace(/\s+/g, ''); const k = s.slice(0, 3), u = unb64(s.slice(3)); if (k !== 'CF0' && k !== 'CF1') throw new Error('code');
-  const o = JSON.parse(new TextDecoder().decode(k === 'CF1' ? await pipe(u, new DecompressionStream('deflate-raw')) : u)); if (!o.meta || !o.prog) throw new Error('code'); return o;
+  s = s.replace(/\s+/g, ''); if (s.length > 2e5) throw new Error('code'); const k = s.slice(0, 3), u = unb64(s.slice(3)); if (k !== 'CF0' && k !== 'CF1') throw new Error('code');
+  const o = JSON.parse(new TextDecoder().decode(k === 'CF1' ? await pipe(u, new DecompressionStream('deflate-raw')) : u)); if (!isObj(o?.meta) || !isObj(o.prog) || !plain(o)) throw new Error('code'); return o;
 }
-if (typeof module !== 'undefined') module.exports = {newMeta, fixMeta, makeMeta, xpNeed, dayKey, daysTo, subjOf, goalsOf, packCode, unpackCode};
+if (typeof module !== 'undefined') module.exports = {isObj, own, plain, newMeta, fixMeta, makeMeta, xpNeed, dayKey, daysTo, subjOf, goalsOf, packCode, unpackCode};
