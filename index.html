@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>개장 전야</title>
+<meta name="description" content="CFA Level I 문제로 싸우는 새벽의 분석실 카드 게임">
+<meta name="theme-color" content="#0f1728">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="songmyung.woff" as="font" type="font/woff" crossorigin>
+<script>/* 파일 하나를 못 받아 화면이 안 뜨면 다시 엶. 1분에 한 번까지만 */addEventListener("error",e=>{const t=e.target;if((t.tagName==="SCRIPT"||t.rel==="stylesheet")&&Date.now()-(+sessionStorage.cfAgain||0)>6e4){sessionStorage.cfAgain=Date.now();setTimeout(()=>location.reload(),900)}},true)</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-def" viewBox="0 0 20 20"><path d="M10 2l7 2v5c0 5-3 8-7 9-4-1-7-4-7-9V4z"/></symbol>
+    <symbol id="i-snd" viewBox="0 0 20 20"><path d="M3 8v4h3l4 4V4L6 8zM13 7c2 2 2 4 0 6M15 4c4 4 4 8 0 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 20 20"><path d="M3 8v4h3l4 4V4L6 8zM13 8l5 5M18 8l-5 5"/></symbol>
+  </defs>
+</svg>
+
+<main id="app">
+  <section id="title" class="screen" hidden></section>
+
+  <section id="hub" class="screen" hidden>
+    <header class="hubtop" id="hubTop"></header>
+    <div id="hubMain"></div>
+    <nav id="nav" aria-label="사무실"></nav>
+  </section>
+
+  <section id="map" class="screen" hidden></section>
+
+  <section id="battle" class="screen" hidden aria-label="전투">
+    <header class="top">
+      <p class="where" id="where"></p>
+      <button class="iconbtn" data-sound type="button"></button>
+      <button class="textbtn" id="quit" type="button">나가기</button>
+    </header>
+    <div class="stage" id="foe">
+      <div id="scene" aria-hidden="true"><div class="bg"></div><div class="torch"></div><div class="dim"></div></div>
+      <canvas id="fxc" aria-hidden="true"></canvas>
+      <p id="skill" aria-hidden="true"></p>
+      <p class="log" id="log" aria-live="polite"></p>
+      <div class="foes" id="foes"></div>
+      <p class="meet" id="meet" role="status" hidden></p>
+    </div>
+    <div class="me" id="me">
+      <div class="bar me-bar"><i id="meFill"></i><b id="meHp"></b></div>
+      <span class="guard" id="guard" role="img"></span>
+      <span class="energy" id="energy" role="img"></span>
+      <span class="streak" id="streak"></span>
+    </div>
+    <div class="team" id="team"></div>
+    <div class="tray" id="tray"></div>
+    <div class="hand" id="hand"></div>
+    <footer class="act" id="act">
+      <p id="info" class="info"></p>
+      <button class="btn primary" id="solve" type="button">풀기</button>
+      <div id="rule" class="rule" role="group" aria-label="판정" hidden></div>
+      <button class="btn" id="end" type="button">턴 넘기기</button>
+    </footer>
+  </section>
+
+  <section id="room" class="screen" hidden></section>
+  <section id="over" class="screen plain" hidden></section>
+</main>
+
+<div id="story" class="story" role="dialog" aria-modal="true" aria-label="이야기" hidden></div>
+<div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="paper" id="paper">
+    <header class="sheet-head"><h2 id="sheetTitle" tabindex="-1"></h2><p id="stake"></p></header>
+    <div class="sheet-body" id="sheetBody"></div>
+    <footer class="sheet-foot" id="sheetFoot"></footer>
+  </div>
+</div>
+
+<dialog id="pop" class="pop" aria-labelledby="popT"><h2 id="popT"></h2><div id="popB" class="pop-b"></div><footer id="popF" class="pop-f"></footer></dialog>
+<p id="toast" class="toast" role="status" hidden></p>
+
+<script src="sizes.js"></script>
+<script src="data.js"></script>
+<script src="heroes.js"></script>
+<script src="foes.js"></script>
+<script src="story.js"></script>
+<script src="questions.js"></script>
+<script src="meta.js"></script>
+<script src="engine.js"></script>
+<script src="fx.js"></script>
+<script src="scene.js"></script>
+<script src="office.js"></script>
+<script src="ui.js"></script>
+<script src="hub.js"></script>
+</body>
+</html>
