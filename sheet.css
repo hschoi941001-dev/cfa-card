@@ -1,0 +1,117 @@
+/* 문제: 책상 위 시험지. 위는 낸 카드와 푸는 사람, 가운데는 종이, 아래는 계산기 */
+.sheet{color-scheme:light;position:fixed;inset:0;z-index:20;display:flex;justify-content:center;background:#0b080a}
+.paper{position:relative;isolation:isolate;width:100%;max-width:var(--col);height:100dvh;display:flex;flex-direction:column;background:#2b1a10 url(ui/desk.webp) 50% 0/100% auto;color:#2b2118;animation:paperin .3s var(--out)}
+@keyframes paperin{from{transform:translateY(60px) rotate(.8deg);opacity:0}}
+.paper.thunk{animation:thunk .3s linear .12s}
+.sheet-head{flex:none;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:0 12px;padding:max(9px,env(safe-area-inset-top)) 13px 8px;background:linear-gradient(#0d090bf2,#0d090bcc 70%,#0d090b00);color:var(--cream)}
+.sh-art{width:88px;height:60px;border:1px solid transparent;border-image:url(ui/slot0.webp) 42 fill/10px stretch;position:relative}
+.sh-art i{position:absolute;inset:7px;background:50%/cover}
+.sheet-head h2{font:400 23px/1.2 SM,serif;letter-spacing:-.02em;text-wrap:balance;outline:0;text-shadow:0 2px 3px #000}
+.sheet-head p{display:flex;flex-wrap:wrap;align-items:center;gap:2px 9px;margin-top:4px;font-size:15px;font-weight:700;color:#ffdf9c}
+.sheet-head p .no{color:#ff8a70}
+.sheet-head p span{display:inline-flex;align-items:center;gap:3px}.sheet-head p .gi{width:19px;height:19px}
+.sheet-head .medal{width:54px;height:54px}
+/* 빠르게 풀면 세지는 사람: 타들어 가는 심지 */
+.left{flex-basis:100%;position:relative;height:17px;margin-top:2px}
+.left i{position:absolute;left:0;right:46px;top:6px;height:5px;border-radius:3px;background:linear-gradient(90deg,#8d5a22,#8d5a2200),url(ui/flat-gold.webp);transform-origin:0 50%}
+.left b{position:absolute;right:0;top:-2px;font-size:14px;font-variant-numeric:tabular-nums;color:#ffdb88}.left.late i{opacity:0}.left.late b{color:var(--dimtx);font-weight:600}
+/* 종이 */
+.sheet-page{position:relative;isolation:isolate;flex:1;min-height:0;display:flex;margin:0 5px;border:1px solid transparent;border-image:url(ui/paper.webp) 96 fill/30px stretch}
+.sheet-body{flex:1;min-width:0;overflow:hidden auto;overscroll-behavior:contain;padding:20px 21px 30px;scrollbar-width:thin;scrollbar-color:#a78f66 #0000}
+.src{font-size:14px;color:#6b5842;margin-bottom:7px;text-wrap:balance}.src b{white-space:nowrap;color:#a5281d}
+.q{font-size:17.5px;line-height:1.6;font-weight:600;letter-spacing:-.012em}
+.ln{display:inline-block;max-width:100%;text-wrap:balance}
+.pass{margin-top:12px;padding:11px 13px;border:1.5px solid #8d7a5d;background:#fffaea;font-size:15.5px;line-height:1.55;display:grid;gap:7px;text-wrap:pretty}
+/* 표: 위아래 굵은 줄, 숫자는 오른쪽 */
+.tab{margin-top:14px;overflow-x:auto}
+.tab table{width:100%;border-collapse:collapse;border-top:2px solid #2b2118;border-bottom:1px solid #2b2118;font-size:14.5px;line-height:1.4;font-variant-numeric:tabular-nums}
+.tab caption{padding-bottom:6px;text-align:left;font-size:13.5px;font-weight:600;color:#6b5842}.tab caption:empty{display:none}
+.tab :is(th,td){padding:6px 0 6px 12px;text-align:left;vertical-align:top;font-weight:400;text-wrap:balance}.tab :is(th,td):first-child{padding-left:2px}.tab :is(th,td):last-child{padding-right:2px}
+.tab thead :is(th,td){border-bottom:1px solid #2b2118;vertical-align:bottom;font-weight:600}.tab tbody tr+tr>*{border-top:1px solid #d5c39c}
+.tab .n{text-align:right}.tab td.n{white-space:nowrap}
+/* 화면 폭이 아니라 표가 놓인 칸의 폭으로 나눔. 서재의 다시 보기 창은 문제 종이보다 좁음 */
+.tab{container-type:inline-size}
+@container (max-width:300px){.tab table{font-size:14px}.tab :is(th,td){padding-left:8px}}
+@container (max-width:270px){.tab table{font-size:13.5px;letter-spacing:-.02em}.tab :is(th,td){padding-left:6px}}
+@container (max-width:245px){.tab table{font-size:13px;letter-spacing:-.045em}.tab :is(th,td){padding-left:5px}}
+/* 보기: 펜으로 칠하는 답안 칸 */
+.opts{display:grid;gap:8px;margin-top:15px}
+.opt{position:relative;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;width:100%;min-height:54px;padding:9px 13px 10px 10px;border:1.5px solid #c3ae85;border-radius:8px;background:#fffbf0;box-shadow:0 3px 0 #c9b38a;color:#2b2118;font-size:16px;line-height:1.5;text-align:left;transition:transform .08s,box-shadow .08s,background .12s}
+button.opt:hover{background:#fff6da}
+button.opt:active:not(:disabled){transform:translateY(3px);box-shadow:0 0 0 #c9b38a}
+.opt .k{position:relative;flex:none;width:27px;height:36px;display:grid;place-items:center;border:2px solid #a5281d;border-radius:14px;font-size:16px;font-weight:800;color:#a5281d;font-variant-numeric:tabular-nums}
+.opt .k::after{content:"";position:absolute;inset:2px;border-radius:11px;background:#1d1a24;clip-path:inset(0 0 100% 0)}
+.opt.mark .k::after,.opt.bad .k::after,.opt.good.mine .k::after{clip-path:inset(0);transition:clip-path .16s linear}
+.opt.mark{background:#fff0bd}
+.opt:disabled{opacity:1;background:#e6dabf;border-color:#cbb994;box-shadow:none;color:#77694f;text-decoration:line-through;cursor:default}.opt:disabled .k{border-color:#a89a7c;color:#a89a7c}
+.opt.good{border-color:#3f7d43;background:#eef5de;box-shadow:0 3px 0 #a9c48f}.opt.good .k{border-color:#3f7d43;color:#3f7d43}
+.opt.bad{border-color:#a5281d;background:#fbe5da;box-shadow:0 3px 0 #dba793}
+.opt [lang=en]{display:block;text-wrap:balance}   /* 마지막 줄에 한 낱말만 남지 않게 */
+.opt small{display:block;font-size:14px;color:#2f6a35;font-weight:700;margin-top:3px}.opt.bad small{color:#a5281d}.opt small.n{color:#5b4a38;font-weight:400;text-wrap:balance}
+/* 긴 문제에서 보기가 종이 아래로 밀려나면 끝에 붙는 책갈피. 표의 숫자가 오른쪽에 있어 가운데에 둠 */
+.more-down{position:absolute;left:0;right:0;bottom:4px;width:max-content;margin:auto;z-index:3;display:flex;align-items:center;gap:5px;min-height:44px;padding:0 12px 2px 16px;border:0;border-radius:22px;background:linear-gradient(#4a3a2c,#2f241b);box-shadow:0 3px 8px #0008,inset 0 0 0 1px #8d6f45;color:#ffe6b3;font-size:15.5px;font-weight:700}
+.more-down .gi{width:22px;height:22px;transform:rotate(90deg)}.more-down:active{transform:translateY(2px)}
+/* 거짓 찾기: 문장을 조각내어 붉은 펜으로 고름. 원래 문제는 위에 작게 두고, 길면 접음 */
+.asked{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #c3ae85}.asked .q{font-size:14.5px;line-height:1.5;font-weight:400;color:#5b4a38}
+details.asked{padding-bottom:0}.asked summary{padding:12px 0;font-size:14.5px;font-weight:700;color:#23508a;cursor:pointer}.asked[open]{padding-bottom:12px}
+.q u{text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:#a5281d}
+.spot-tip{margin-top:5px;font-size:14.5px;line-height:1.5;color:#6b5842}
+.segs{margin-top:16px;display:flex;flex-wrap:wrap;gap:11px 8px}
+.seg{padding:9px 13px 10px;min-height:48px;border:1.5px solid #c3ae85;border-radius:6px;background:#fffbf0;box-shadow:0 3px 0 #c9b38a;color:#2b2118;font-size:17px;line-height:1.45;text-align:left;transition:transform .08s,box-shadow .08s}
+.seg:hover{background:#fff6da}.seg:active{transform:translateY(3px);box-shadow:none}
+.seg.mark{color:#a5281d;text-decoration:line-through;text-decoration-thickness:3px;background:#fbe5da}
+.false{color:#a5281d;font-weight:700;text-decoration:line-through;text-decoration-thickness:2px}
+/* 판정 문항: 영어 한 줄과, 우두머리가 하나만 남았을 때의 물음 */
+.q.full,.q.ans{text-wrap:balance}.ask{margin-top:7px;font-size:15px;line-height:1.5;color:#6b5842}
+/* 반올림 차이를 맞은 것으로 봤을 때 */
+.round-ok{margin-top:6px;font-size:14.5px;line-height:1.5;color:#2f6a35}
+/* 해설 */
+.why{margin-top:16px;padding-top:14px;border-top:2px dashed #b9a47c;font-size:16px;line-height:1.65}.why.even p{text-wrap:balance}@media (max-width:374px){.why p{text-wrap:balance}}
+.why h3{font:400 20px/1.3 SM,serif;color:#a5281d;margin-bottom:5px}.why *+h3{margin-top:18px}
+/* 자주 나오는 오답: 값은 왼쪽 칸에 맞추고, 내가 낸 값이나 고른 보기는 붉은 바탕. 칸이 좁으면 값 아래에 설명 */
+.slips{container-type:inline-size;list-style:none;display:grid;grid-template-columns:auto 1fr;margin-top:4px;text-wrap:balance}
+.slips li{display:grid;grid-column:1/-1;grid-template-columns:minmax(5em,auto) 1fr;grid-template-columns:subgrid;column-gap:14px;padding:9px 0;border-bottom:1px solid #d5c39c;font-size:15px;line-height:1.55}
+.slips li:last-child{border:0}.slips b{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+@container (max-width:319px){.slips li{display:block}.slips b{display:block;text-align:left}}
+.slips .mine{background:#fbe5da;box-shadow:-8px 0 0 #fbe5da,8px 0 0 #fbe5da}.slips span span{display:block}.slips small{display:block;font-size:13.5px;font-weight:700;color:#a5281d}
+/* 푼 문제를 해설 아래에 다시 둠 */
+.again{margin-top:22px;padding-top:14px;border-top:1px solid #c3ae85}.again .q{font-size:15.5px;font-weight:500}
+.steps{list-style:none;display:grid;gap:4px;margin-top:9px;font-variant-numeric:tabular-nums}
+.steps li{padding:7px 0;border-bottom:1px solid #d5c39c;font-size:15.5px;text-wrap:balance}.steps li:last-child{border:0}.sum-up li:last-child{font-weight:700}
+.note-to{display:grid;grid-template-columns:auto 1fr;column-gap:12px;margin-top:8px;font-size:14.5px;line-height:1.5}.note-to span{grid-row:1/20;padding:12px 0;color:#6b5842}.note-to a{grid-column:2;justify-self:start;padding:12px 0;color:#23508a;font-weight:700;text-decoration:underline;text-underline-offset:4px;text-wrap:balance}.note-to small{font-size:13px;font-weight:600}.note-to.new{display:block}
+.review{margin:2px -4px;padding:16px 18px 20px;border:1px solid transparent;border-image:url(ui/paper.webp) 96 fill/26px stretch;color:#2b2118}
+/* 도장: 크게 떨어져 찍힌 뒤 종이에 옅게 남음 */
+.seal-stamp{position:absolute;right:6px;top:78px;z-index:3;width:168px;height:168px;background:url(ui/st-ok.webp) 50%/contain no-repeat;transform:rotate(-13deg);pointer-events:none;animation:stamp .3s cubic-bezier(.3,0,.2,1)}
+.seal-stamp.no{background-image:url(ui/st-no.webp)}
+/* 판정을 맞혔을 때 낸 카드 위에 찍는 작은 도장 */
+.seal-stamp.seal-sm{left:50%;right:auto;top:50%;z-index:4;width:78px;height:78px;margin:-39px 0 0 -39px}
+@keyframes stamp{from{transform:rotate(-26deg) scale(2.7);opacity:0;filter:blur(5px)}60%{transform:rotate(-13deg) scale(.92);opacity:1;filter:none}}
+/* 계산기 */
+.sheet-foot{flex:none;position:relative;z-index:2;padding:11px 13px max(12px,env(safe-area-inset-bottom));background:linear-gradient(#0d090b00,#0d090be6 22px)}
+.sheet-foot:has(.keys){margin-top:-6px;padding:14px 15px max(13px,env(safe-area-inset-bottom));border:1px solid transparent;border-bottom:0;border-image:url(ui/frame.webp) 120 fill/30px stretch;background:none}
+.sheet-foot .btn{font-size:16px}.sheet-foot>.btn{width:100%;min-height:60px;font:400 23px/1 SM,serif}
+.lcd{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;padding:4px 9px 4px 13px;border:0;border-radius:5px;background:linear-gradient(#a9ba8d,#b9c99e);box-shadow:inset 0 3px 5px #0006,0 0 0 2px #0b090d;color:#1c2413;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.2;text-align:right;overflow-wrap:anywhere}
+.lcd>span{flex:1;min-width:0}.lcd.empty{font-size:15px;font-weight:600;line-height:1.35;color:#3d4a2c;text-align:left}.lcd small{margin-left:5px;font-size:16px}.lcd.long{font-size:18px}
+.sheet-foot .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* 답 칸 끝의 세모: 접혀 있으면 위로(펼치기), 펴져 있으면 아래로(접기) */
+.lcd .gi{flex:none;width:20px;height:20px;opacity:.75;transform:rotate(-90deg)}.lcd[aria-expanded=true] .gi{transform:rotate(90deg)}
+.tape{display:flex;gap:6px;align-items:center;min-height:42px;padding:6px 0 5px;overflow:auto;font-size:13.5px;color:#a99c8e;scrollbar-width:none}
+.tape button{position:relative;flex:none;min-height:32px;padding:4px 11px;border:0;border-radius:3px;background:#f2e8cf;color:#2b2118;font-weight:700;font-variant-numeric:tabular-nums}.tape button::after{content:"";position:absolute;inset:-6px -3px}
+.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:7px 6px}
+.keys button{min-height:45px;padding:0 0 2px;border:0;border-radius:7px;background:linear-gradient(#f7eed8,#e2d4b4);box-shadow:0 3px 0 #8f7d5b,0 4px 3px #000a;color:#2b2118;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;display:grid;place-items:center;transition:transform .06s,box-shadow .06s}
+.keys button:active{transform:translateY(3px);box-shadow:0 0 0 #8f7d5b}
+.keys .op{background:linear-gradient(#5d5666,#443d4c);box-shadow:0 3px 0 #211c27,0 4px 3px #000a;color:#f6ecd6}
+.keys .fn{font-size:17px}.keys sup{font-size:.68em;line-height:0;vertical-align:.5em}
+.keys .eq{background:linear-gradient(#f0c566,#c9943a);box-shadow:0 3px 0 #7a531a,0 4px 3px #000a;color:#2a1a08}
+.keys .clr{background:linear-gradient(#c04a36,#96301f);box-shadow:0 3px 0 #54150c,0 4px 3px #000a;color:#fff0dc;font-size:15.5px}
+.keys .gi{width:24px;height:24px}
+.pad-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+.pad-act .btn{min-height:52px;padding:0 6px 4px;font-size:15.5px;line-height:1.2}.pad-act .btn small{font-size:13px;font-weight:600;color:var(--dimtx)}.pad-act .btn[data-half]{flex-direction:column;gap:0}
+.pad-act .btn.primary{font:400 22px/1 SM,serif}
+@keyframes thunk{20%{transform:translate(-4px,3px)}45%{transform:translate(4px,-3px)}70%{transform:translate(-2px,2px)}}
+@media (min-height:800px){.q{font-size:18.5px}.opt{min-height:62px;padding-block:12px 13px;font-size:17px}.opts{gap:10px;margin-top:18px}.why{font-size:16.5px}}
+@media (max-height:700px){.sheet-head{padding-top:max(6px,env(safe-area-inset-top));padding-bottom:5px}.sh-art{width:66px;height:46px}.sheet-head h2{font-size:20px}.sheet-head p{font-size:14px;margin-top:1px}.sheet-head .medal{width:44px;height:44px}.sheet-body{padding:15px 19px 24px}.tape.none{display:none}.tape{min-height:38px;padding:4px 0 3px}.lcd{min-height:44px;font-size:21px}.sheet-foot:has(.keys){padding-top:12px}.tape.none+.keys{margin-top:8px}.keys{gap:5px}.keys button{min-height:44px}.pad-act{margin-top:7px}.pad-act .btn{min-height:46px}.seal-stamp{width:136px;height:136px;top:52px}
+/* 짧은 화면에서 자판을 편 동안은 머리를 한 줄로 줄여 질문이 더 보이게 함 */
+.paper:has(#keys:not([hidden])) .sheet-head{padding-bottom:2px}.paper:has(#keys:not([hidden])) :is(.sh-art,.sheet-head .medal,.sheet-head p){display:none}.paper:has(#keys:not([hidden])) .sheet-head h2{grid-column:1/-1;font-size:18px;text-align:center}.paper:has(#keys:not([hidden])) .sheet-body{padding-top:12px}}
+@media (max-width:359px){.lcd.empty{font-size:14px}.q{font-size:16.5px}.opt{font-size:15.5px}.sheet-body{padding-left:17px;padding-right:17px}.sheet-foot:has(.keys){padding-left:12px;padding-right:12px}}
+@media (min-width:700px){.paper{height:calc(100dvh - 40px);margin:20px 0;border-radius:8px;overflow:hidden}}

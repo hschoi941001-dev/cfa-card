@@ -19,16 +19,17 @@ function makeEngine(QS, prog, G, rnd = Math.random){
     const best = Math.min(...use.map(rank)); return pick(use.filter(id => rank(id) === best));
   }
 
-  /* 우두머리전 판정: 공격 카드에 문제 대신 회계처리(QS[id].std)가 붙음. 허용하는 쪽을 고르면 그쪽을 때리고, 틀리면 잘못 본 쪽이 반격함.
-     둘 다 서 있으면 I(IFRS), G(US GAAP), B(둘 다) 중에서, 하나만 남으면 그 기준이 허용하는지 Y, 금지하는지 N 중에서 고름 */
+  /* 우두머리전 판정: 우두머리 한 쌍이 그 층에서 헷갈리는 두 개념(foes.js의 PAIRS)이고, 공격 카드에 문제 대신 짧은 글(QS[id].std)이 붙음. 맞는 쪽을 고르면 그쪽을 때리고, 틀리면 잘못 본 쪽이 반격함.
+     둘 다 서 있으면 I(왼쪽), G(오른쪽), B(둘 다) 중에서, 하나만 남으면 그쪽에 해당하는지 Y, 아닌지 N 중에서 고름 */
   const ruled = (S, c) => !!S.fight?.std && !c.curse && !!QS[c.q]?.std;
   const sides = S => live(S.fight).map(i => FOES[S.fight.foes[i].id].std), rulings = S => sides(S).length > 1 ? ['I','B','G'] : ['Y','N'];
   const verdict = (S, id) => { const a = QS[id].std, l = sides(S); return l.length > 1 ? a : a === 'B' || a === l[0] ? 'Y' : 'N'; };
-  const allows = (a, x) => a === 'B' || a === 'Y' || a === x;                              // 답 a가 기준 x를 허용한다고 본 것인지
-  // 셋(남은 쪽이 하나면 허용과 금지)이 고르게 나오게 뽑음. 이 전투에서 안 나온 것, 틀렸던 것, 처음 보는 것 순서
+  const allows = (a, x) => a === 'B' || a === 'Y' || a === x;                              // 답 a가 쪽 x에 해당한다고 본 것인지
+  const dry = st => !G.ids[chOf(st)].some(i => QS[i].kind === 'num');                      // 계산 문제가 없는 과목(윤리)
+  // 그 층의 판정 문항에서 셋(남은 쪽이 하나면 둘)이 고르게 나오게 뽑음. 이 전투에서 안 나온 것, 틀렸던 것, 처음 보는 것 순서
   function nextStd(S, avoid = []){
     const F = S.fight, l = sides(S), want = l.length > 1 ? pick(['I','G','B']) : pick(['N','N',l[0],'B']), held = F.hand.map(x => x.q), fits = a => want === 'N' ? a !== 'B' && a !== l[0] : a === want;
-    const all = QS.std.filter(id => fits(QS[id].std)), open = all.filter(id => !held.includes(id) && !avoid.includes(id)), left = open.filter(id => !F.seen.includes(id)), use = left.length ? left : open.length ? open : all;
+    const all = QS.std.filter(id => QS[id].st === S.stage && fits(QS[id].std)), open = all.filter(id => !held.includes(id) && !avoid.includes(id)), left = open.filter(id => !F.seen.includes(id)), use = left.length ? left : open.length ? open : all;
     const rank = id => { const p = prog[id]; return !p ? 1 : p.last === 'wrong' ? 0 : 2 + (p.right || 0); }, best = Math.min(...use.map(rank)), id = pick(use.filter(x => rank(x) === best)); F.seen.push(id); return id;
   }
 
@@ -54,7 +55,7 @@ function makeEngine(QS, prog, G, rnd = Math.random){
   }
   /* 판 목표 3개. 전투가 끝날 때마다 확인하고, 셋을 다 채우면 장비 1개 */
   const cnt = (S, k, n = 1) => { S.stats[k] = (S.stats[k] || 0) + n; };
-  function pickGoals(st){ const c = {wrong:wrongs(st).length, left:Object.keys(QS).filter(i => inCh(QS[i].card, st) && !prog[i]?.right).length}; return shuffle(Object.keys(RUNGOALS).filter(g => !RUNGOALS[g].when || RUNGOALS[g].when(c))).slice(0, 3).map(id => ({id, got:0})); }
+  function pickGoals(st){ const c = {wrong:wrongs(st).length, left:Object.keys(QS).filter(i => inCh(QS[i].card, st) && !prog[i]?.right).length, num:G.ids[chOf(st)].filter(i => QS[i].kind === 'num').length}; return shuffle(Object.keys(RUNGOALS).filter(g => !RUNGOALS[g].when || RUNGOALS[g].when(c))).slice(0, 3).map(id => ({id, got:0})); }
   const goalView = S => (S.goals || []).map(g => { const x = RUNGOALS[g.id]; return {...g, s:x.s, text:x.text, n:x.n, now:Math.min(x.n, x.v(S))}; });
   const goalInk = S => Math.round(10 * DIFF[S.diff].ink);
   function checkGoals(S, o){
@@ -139,12 +140,14 @@ function makeEngine(QS, prog, G, rnd = Math.random){
   const again = id => prog[id]?.last === 'wrong';
   const old3 = id => { const p = prog[id]; return !p || (p.last !== 'wrong' && !(p.day && daysTo(dayKey(), p.day) < 3)); };   // 처음 보거나 사흘 넘게 안 본 문항
   const SPEC = {
-    pen:(S, q) => q.kind !== 'num', abacus:(S, q) => q.kind === 'num', shield:(S, q, d) => d.slip === 'def', audit:(S, q) => !!q.seg, collect:(S, q) => again(q.id), foreman:S => S.fight.turn >= 3,
+    pen:(S, q) => q.kind !== 'num', abacus:(S, q) => q.kind === (dry(S.stage) ? 'pick' : 'num'), shield:(S, q, d) => d.slip === 'def', audit:(S, q) => !!q.seg, collect:(S, q) => again(q.id), foreman:S => S.fight.turn >= 3,
     courier:(S, q) => G.paper(q), rookie:(S, q) => old3(q.id), stoker:(S, q, d) => d.slip === 'atk', scale:(S, q) => q.kind !== 'num' && !q.seg,
     sweeper:(S, q) => G.long(q), cook:(S, q) => prog[q.id]?.right > 0, guard:S => S.fight.tn.cards >= 2, changer:(S, q, d) => !!S.fight.prev && S.fight.prev !== d.slip, tailor:(S, q, d) => d.cost > 1, winder:(S, q, d, res) => !res || !!res.fast   // 풀기 전에는 빨리 푼다고 봄
   };
-  const BONUS = {pen:.25, abacus:.15, shield:.1, audit:.4, collect:.6, foreman:0, courier:.1, rookie:.2, stoker:.1, scale:.3, sweeper:.3, cook:.3, guard:.5, changer:.35, tailor:.3, winder:.2};
-  const BY_SUBJ = {0:{pen:.18, cook:.06, shield:.06, abacus:.34, tailor:.32, courier:.22, audit:.75, guard:1.3, sweeper:.48, winder:.75, stoker:.2, changer:.42, collect:.6, rookie:.24}};   // 과목마다 특기 문제가 나오는 비율이 다르면 여기에서 맞춤. {과목 번호:{인물:위력}}. 없는 값은 BONUS를 씀
+  // 특기 문제를 만났을 때 더해지는 위력. 1층에서 맞춘 값이고, 다른 층은 특기 문제가 나오는 비율만큼 나누어 어느 층에서나 비슷하게 도움이 되게 함(1층보다 두 배 자주 나오면 절반)
+  const BONUS = {pen:.16, abacus:.65, shield:.08, audit:.44, collect:.78, foreman:0, courier:.28, rookie:.28, stoker:.18, scale:.36, sweeper:.62, cook:.12, guard:1.5, changer:.38, tailor:.28, winder:1.4}, MIX = {};
+  const mix = st => MIX[st] ??= (l => { const p = f => l.filter(f).length / l.length; return {pen:p(q => q.kind !== 'num'), abacus:p(q => q.kind === (dry(st) ? 'pick' : 'num')), audit:p(q => q.seg), scale:p(q => q.kind !== 'num' && !q.seg), courier:p(G.paper), sweeper:p(G.long)}; })(G.ids[chOf(st)].map(i => QS[i]).filter(q => CARDS[q.card].st === st));
+  const bonus = (st, h) => BONUS[h] * Math.min(2.5, Math.max(.4, mix(0)[h] / mix(st)[h] || 1));
   const matches = (S, h, c, res) => !ruled(S, c) && SPEC[h](S, QS[c.q], CARDS[c.c], res);
   const growth = (S, k) => Math.min(k.sk.includes('roo3a') ? .65 : .45, S.grow || 0);
   // 환전상의 환율. 카드를 뽑을 때 정해진 자리(fx)를 지금 범위에 맞춤. 5% 단위
@@ -152,7 +155,7 @@ function makeEngine(QS, prog, G, rnd = Math.random){
   // 이 인물이 이 카드를 낼 때의 위력 배율(정답·치명타 전). 적 체력을 보는 조건은 고른 적 기준
   function power(S, h, c, q = squad(S), res){
     const F = S.fight, f = foe(F), n = live(F).length, k = q.kits[h], d = CARDS[c.c], has = s => k.sk.includes(s), T = t => k.tr.includes(t), low = S.hp <= S.maxhp / 2; let p = 1 + k.pow;
-    if (matches(S, h, c, res)) p += (BY_SUBJ[chOf(S.stage)]?.[h] ?? BONUS[h]) + (k.g >= 3 ? .1 : 0);
+    if (matches(S, h, c, res)) p += bonus(S.stage, h) + (k.g >= 3 ? .1 : 0);
     if (ruled(S, c)) p += RULED;
     if (h === 'foreman') p += has('for7a') ? Math.min(.9, F.turn * .18) : Math.min(.4, F.turn * .08);
     if (h === 'abacus') p += F.aba;
@@ -177,6 +180,7 @@ function makeEngine(QS, prog, G, rnd = Math.random){
     const v = h => power(S, h, c, q) + (more[h]?.() || 0); return S.party.slice().sort((a, b) => v(b) - v(a))[0];
   }
   const critMul = (S, h, q = squad(S)) => (h === 'audit' ? 2.2 : 1.5) + q.kits[h].crit + (rel(S, 'seal') ? .5 : 0) + (h === 'audit' ? S.fight.critUp : 0);
+  const halfMul = (S, h) => h === 'abacus' && squad(S).kits[h]?.sk.includes('aba7b') ? .85 : .6;      // 보기를 보고 푼 계산 문제의 위력. 화면의 위력 표시도 이것을 씀
   const TUNE = {hp:+(globalThis.T_HP || 1.25), atk:+(globalThis.T_ATK || 1.7)};
   // 적 하나에게 피해. 받는 피해 증가를 얹고 방어를 깎음. 돌려주는 값은 방어를 뚫은 피해
   function strike(S, i, n, ev, {t = 'hit', pierce, ...o} = {}){
@@ -247,7 +251,7 @@ function makeEngine(QS, prog, G, rnd = Math.random){
       return ev;
     }
     F.discard.push(strip(c)); F.prev = d.slip;
-    let m = pw * (1 + (c.up ? .3 : 0)) * (1 + .1 * (q.stars[c.c] || 0)) * (res.half ? (h === 'abacus' && has('aba7b') ? .85 : .6) : 1);
+    let m = pw * (1 + (c.up ? .3 : 0)) * (1 + .1 * (q.stars[c.c] || 0)) * (res.half ? halfMul(S, h) : 1);
     if (res.crit) m *= critMul(S, h, q); else if (res.miss && h === 'audit' && has('aud7b')) m *= 1.4;
     if (F.rush){ m *= 1.4; F.rush = 0; } if (res.typed && T('handy')) m *= 1.45;
     if (d.cost > 1){ cnt(S, 'heavy'); M.st.heavy++; } if (d.slip === 'def') M.st.defs++;
@@ -326,7 +330,7 @@ function makeEngine(QS, prog, G, rnd = Math.random){
     if (!ready(S, h)) return null; const F = S.fight, ev = [], q = squad(S), k = q.kits[h], has = s => k.sk.includes(s), guard = n => { F.block += n; ev.push({t:'block', n}); }, blow = (n, i = F.at, all) => strike(S, i, n, ev, {side:1, burst:1, all}); F.ch[h] = 0; G.bump('skill'); M.st.skill++; cnt(S, 'skill');
     if (h === 'pen'){ F.next = has('pen5b') ? 4 : 2.5; if (has('pen5a')) drawCards(S, 1); ev.push({t:'buff', text:`다음 공격 위력 ${F.next}배`}); }
     if (h === 'abacus'){ drawCards(S, has('aba5a') ? 2 : 1); const n = has('aba5b') ? 2 : 1; F.energy += n; ev.push({t:'energy', n}); }
-    if (h === 'shield'){ guard(has('shi5a') ? 13 : 8); if (has('shi5b')) mend(S, 6, ev); }
+    if (h === 'shield'){ guard(has('shi5a') ? 10 : 6); if (has('shi5b')) mend(S, 6, ev); }
     if (h === 'audit'){ F.hint = {n:1, safe:has('aud5b') ? 1 : 0, sure:has('aud5a') ? 1 : 0}; ev.push({t:'buff', text:'다음 문제에 돋보기'}); if (has('aud5b')) guard(5); }
     if (h === 'collect'){ const n = dropCurse(F, has('col5a')); ev.push({t:'lift', heal:heal(S, 5, ev), n}); if (has('col5a')) guard(15); if (has('col5b')){ foe(F).eblock = 0; F.cut += 4; ev.push({t:'cut', n:4}); } }
     if (h === 'foreman'){ const n = Math.round(F.psi * (has('for5a') ? 1.5 : 1)); F.psi = has('for7b') ? F.psi * .25 : 0; blow(n); const b = Math.round(has('for5b') ? n : n / 2); if (b) guard(b); }
@@ -472,6 +476,6 @@ function makeEngine(QS, prog, G, rnd = Math.random){
     const a = S.open, aq = a && (a.at === 'event' ? a.q : F?.hand[a.i]?.q); if (a && !(own(QS, aq) && (a.stage !== 'spot' || QS[aq].seg) && (a.at === 'event' ? EVENTS[S.event?.id]?.opts[S.event.opt] : S.party.includes(a.h)) && all(a.order, k => '123'.includes(k)) && typeof a.expr === 'string' && (a.cut == null || Array.isArray(a.cut)) && all(a.tape, Number.isFinite))) S.open = null;   // 풀던 문제를 이을 수 없으면 창만 닫음
     return S;
   }
-  return {newRun, fixRun, aim, alive, rate, weak, reach, enter, leave, startFight, play, judge, ruled, rulings, verdict, skill, ready, useItem, takeHint, endTurn, intent, canPlay, cost, settle, shuffle, best, power, tired, matches, again, critMul, squad, wrongs, reward, buy, service, rest, eventDo, eventQ, eventAnswer, takeRelic, drawCards, row, goalView, goalInk, growth};
+  return {newRun, fixRun, aim, alive, rate, weak, reach, enter, leave, startFight, play, judge, ruled, rulings, verdict, skill, ready, useItem, takeHint, endTurn, intent, canPlay, cost, settle, shuffle, best, power, tired, matches, again, critMul, halfMul, squad, wrongs, reward, buy, service, rest, eventDo, eventQ, eventAnswer, takeRelic, drawCards, row, goalView, goalInk, growth};
 }
 if (typeof module !== 'undefined') module.exports = {makeEngine, HAND, ENERGY, ROWS};

@@ -6,12 +6,21 @@
 <title>개장 전야</title>
 <meta name="description" content="CFA Level I 문제로 싸우는 새벽의 분석실 카드 게임">
 <meta name="theme-color" content="#0f1728">
+<meta name="color-scheme" content="dark">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="songmyung.woff" as="font" type="font/woff" crossorigin>
 <script>/* 파일 하나를 못 받아 화면이 안 뜨면 다시 엶. 1분에 한 번까지만 */addEventListener("error",e=>{const t=e.target;if((t.tagName==="SCRIPT"||t.rel==="stylesheet")&&Date.now()-(+sessionStorage.cfAgain||0)>6e4){sessionStorage.cfAgain=Date.now();setTimeout(()=>location.reload(),900)}},true)</script>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="sheet.css">
+<link rel="stylesheet" href="home.css">
+<link rel="stylesheet" href="intro.css">
+<link rel="stylesheet" href="hero.css">
+<link rel="stylesheet" href="book.css">
+<link rel="stylesheet" href="run.css">
+<link rel="stylesheet" href="battle.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -26,19 +35,13 @@
   <section id="title" class="screen" hidden></section>
 
   <section id="hub" class="screen" hidden>
-    <header class="hubtop" id="hubTop"></header>
+    <header id="hubTop"></header>
     <div id="hubMain"></div>
-    <nav id="nav" aria-label="사무실"></nav>
   </section>
 
   <section id="map" class="screen" hidden></section>
 
   <section id="battle" class="screen" hidden aria-label="전투">
-    <header class="top">
-      <p class="where" id="where"></p>
-      <button class="iconbtn" data-sound type="button"></button>
-      <button class="textbtn" id="quit" type="button">나가기</button>
-    </header>
     <div class="stage" id="foe">
       <div id="scene" aria-hidden="true"><div class="bg"></div><div class="torch"></div><div class="dim"></div></div>
       <canvas id="fxc" aria-hidden="true"></canvas>
@@ -47,51 +50,73 @@
       <div class="foes" id="foes"></div>
       <p class="meet" id="meet" role="status" hidden></p>
     </div>
-    <div class="me" id="me">
-      <div class="bar me-bar"><i id="meFill"></i><b id="meHp"></b></div>
-      <span class="guard" id="guard" role="img"></span>
-      <span class="energy" id="energy" role="img"></span>
-      <span class="streak" id="streak"></span>
-    </div>
-    <div class="team" id="team"></div>
+    <header class="top">
+      <button class="iconbtn" id="quit" type="button" aria-label="나가기"><img class="gi" src="ui/i/u-door.webp" width="64" height="64" alt="" decoding="sync"></button>
+      <p class="where" id="where"></p>
+      <button class="iconbtn" data-sound type="button"></button>
+    </header>
     <div class="tray" id="tray"></div>
-    <div class="hand" id="hand"></div>
-    <footer class="act" id="act">
-      <p id="info" class="info"></p>
-      <button class="btn primary" id="solve" type="button">풀기</button>
-      <div id="rule" class="rule" role="group" aria-label="판정" hidden></div>
-      <button class="btn" id="end" type="button">턴 넘기기</button>
-    </footer>
+    <div class="table">
+      <div class="me" id="me" role="img">
+        <span class="guard none" id="guard"></span>
+        <div class="bar me-bar"><i id="meFill"></i><b id="meHp"></b></div>
+        <span class="streak" id="streak"></span>
+      </div>
+      <div class="row">
+        <span class="energy" id="energy" role="img"></span>
+        <div class="team" id="team"></div>
+        <div class="act"><button class="btn primary" id="solve" type="button" hidden>풀기</button><div id="rule" class="rule" role="group" aria-label="판정" hidden></div><button class="btn" id="end" type="button">턴 넘기기</button></div>
+      </div>
+      <div class="hand" id="hand"></div>
+    </div>
+    <p id="info" class="info"></p>
   </section>
 
   <section id="room" class="screen" hidden></section>
-  <section id="over" class="screen plain" hidden></section>
+  <section id="over" class="screen" hidden></section>
 </main>
 
 <div id="story" class="story" role="dialog" aria-modal="true" aria-label="이야기" hidden></div>
+<div id="coach" class="coach" role="dialog" aria-modal="true" aria-label="안내" hidden></div>
 <div id="sheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
   <div class="paper" id="paper">
-    <header class="sheet-head"><h2 id="sheetTitle" tabindex="-1"></h2><p id="stake"></p></header>
-    <div class="sheet-body" id="sheetBody"></div>
+    <header class="sheet-head"><span class="sh-art" id="sheetArt"></span><div><h2 id="sheetTitle" tabindex="-1"></h2><p id="stake"></p></div><span id="sheetWho"></span></header>
+    <div class="sheet-page"><div class="sheet-body" id="sheetBody"></div></div>
     <footer class="sheet-foot" id="sheetFoot"></footer>
   </div>
 </div>
 
-<dialog id="pop" class="pop" aria-labelledby="popT"><h2 id="popT"></h2><div id="popB" class="pop-b"></div><footer id="popF" class="pop-f"></footer></dialog>
+<dialog id="pop" class="pop" aria-labelledby="popT"><h2 id="popT"></h2><div id="popB" class="pop-b"></div><footer id="popF" class="pop-f"></footer><button type="button" class="iconbtn pop-x" id="popX" aria-label="닫기"></button></dialog>
 <p id="toast" class="toast" role="status" hidden></p>
+<p class="turn"><i aria-hidden="true"></i>휴대폰을 세로로<br>돌려 주세요</p>
 
 <script src="sizes.js"></script>
-<script src="data.js"></script>
+<script src="secs.js"></script>
 <script src="heroes.js"></script>
 <script src="foes.js"></script>
+<script src="data.js"></script>
 <script src="story.js"></script>
 <script src="questions.js"></script>
+<script src="questions-2.js"></script>
+<script src="questions-3.js"></script>
+<script src="questions-4.js"></script>
+<script src="questions-5.js"></script>
+<script src="questions-6.js"></script>
+<script src="questions-7.js"></script>
+<script src="questions-8.js"></script>
+<script src="questions-9.js"></script>
+<script src="questions-10.js"></script>
+<script src="questions-11.js"></script>
+<script src="questions-12.js"></script>
 <script src="meta.js"></script>
 <script src="engine.js"></script>
 <script src="fx.js"></script>
 <script src="scene.js"></script>
-<script src="office.js"></script>
 <script src="ui.js"></script>
+<script src="home.js"></script>
+<script src="hero.js"></script>
+<script src="book.js"></script>
+<script src="run.js"></script>
 <script src="hub.js"></script>
 </body>
 </html>

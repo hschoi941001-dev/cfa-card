@@ -5,7 +5,7 @@ const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.c
 const daysTo = (a, b = dayKey()) => Math.round((new Date(a + 'T00:00') - new Date(b + 'T00:00')) / 864e5);   // b에서 a까지 남은 날
 const xpNeed = lv => 60 + lv * 45;                                   // lv에서 다음 레벨까지
 const subjOf = q => CARDS[q.card] ? chOf(CARDS[q.card].st) : -1;     // 문항의 과목 번호
-const goalsOf = ch => GOALS[ch] || [];
+const GOALS = {}, goalsOf = ch => ch < 0 ? FIRST : GOALS[ch] ??= topicGoals(ch);   // 단계 목표. -1은 과목과 상관없는 첫걸음 목표
 // 시험일 기본값과 시험일 창의 단추. 다음 응시 기간으로 넘어갈 때 여기만 고침
 const EXAM = {day:'2027-05-11', name:"'27년 5월 응시 기간", note:'5월 11일(화)~17일(월). 접수 마감은 미국 동부 시각 2월 10일'};
 const zeros = (n, l) => Array.from({length:n}, (_, i) => Number.isFinite(l?.[i]) ? l[i] : 0);   // 과목이나 층이 늘어나도 있던 값은 그대로 두고 새 칸만 0
@@ -13,7 +13,7 @@ const zeros = (n, l) => Array.from({length:n}, (_, i) => Number.isFinite(l?.[i])
 function newMeta(){
   const heroes = {}; for (const h in HEROES) heroes[h] = {lv:1, xp:0, g:0, sk:[null,null,null], tr:[null,null], w:null, a:null, spec:[]};
   return {v:1, ink:40, heroes, inv:[], uid:1, supply:{coffee:1}, stars:{}, notes:[], ach:[], office:{}, floor:zeros(CHAPTERS.length), diffs:zeros(STAGES.length), days:0, lastDay:'', daily:null,
-    seenStory:[], foes:{}, relics:[], got:[], goals:zeros(CHAPTERS.length), exam:EXAM.day, trig:[], camp:[], saga:{}, lose:0, st:{right:0, n:0, crit:0, typed:0, redo:0, lift:0, best:0, win:0, runs:0, heavy:0, defs:0, wall:0, skill:0, goal:0, newbie:0, combo:0, multi:0}, party:['pen','shield','abacus']};
+    seenStory:[], foes:{}, relics:[], got:[], first:0, goals:zeros(CHAPTERS.length), exam:EXAM.day, trig:[], camp:[], saga:{}, lose:0, st:{right:0, n:0, crit:0, typed:0, redo:0, lift:0, best:0, win:0, runs:0, heavy:0, defs:0, wall:0, skill:0, goal:0, newbie:0, combo:0, multi:0}, party:['pen','shield','abacus']};
 }
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v), own = (t, k) => Object.prototype.hasOwnProperty.call(t, k);
 // 저장본을 읽을 때 빠진 칸을 채움. 버전이 올라가도 기록을 버리지 않음. 종류가 다른 값은 처음 값으로 되돌리고, 표에 없는 번호는 뺌
@@ -31,7 +31,8 @@ function fixMeta(m){
     const H = o.heroes[h] = {...d.heroes[h], ...(isObj(m.heroes?.[h]) && m.heroes[h])}; H.lv = num(H.lv, 1, MAXLV); H.g = num(H.g, 0, 4); if (!n(H.xp)) H.xp = 0; if (!Array.isArray(H.spec)) H.spec = [];
     H.w = worn(H.w); H.a = worn(H.a); H.sk = HEROES[h].skills.map((l, i) => l.some(s => s.id === H.sk?.[i]) ? H.sk[i] : null); H.tr = TRAIT_LV.map((_, i) => own(TRAITS, H.tr?.[i]) ? H.tr[i] : null);
   }
-  o.floor = zeros(CHAPTERS.length, m.floor).map((v, i) => num(v, 0, CHAPTERS[i].st.length)); o.goals = zeros(CHAPTERS.length, m.goals).map((v, i) => num(v, 0, goalsOf(i).length)); o.diffs = zeros(STAGES.length, m.diffs).map(v => num(v, 0, DIFF.length - 1));
+  o.floor = zeros(CHAPTERS.length, m.floor).map((v, i) => num(v, 0, CHAPTERS[i].st.length)); o.goals = zeros(CHAPTERS.length, m.goals).map((v, i) => num(v, 0, goalsOf(i).length)); if (!own(m, 'first')){ o.first = Array.isArray(m.goals) ? m.goals[0] : 0; o.goals[0] = 0; } o.first = num(o.first, 0, FIRST.length);   // 1층만 있던 때의 목표 번호는 첫걸음 목표로 옮김
+  o.diffs = zeros(STAGES.length, m.diffs).map(v => num(v, 0, DIFF.length - 1));
   o.party = [...new Set(o.party.filter(h => own(HEROES, h) && (!HEROES[h].need || o.got.includes('h-' + h))))]; if (o.party.length !== 3) o.party = d.party;
   return o;
 }
@@ -39,11 +40,11 @@ function makeMeta(M, QS, prog, rnd = Math.random){
   const byCard = {}; Object.values(QS).forEach(q => (byCard[q.card] = byCard[q.card] || []).push(q.id));
   // 과목 번호 ch를 주면 그 과목만, 안 주면 전체
   const all = Object.keys(QS), ids = CHAPTERS.map((_, k) => all.filter(i => subjOf(QS[i]) === k)), of = ch => ch == null ? all : ids[ch], seen = ch => of(ch).filter(i => prog[i]?.right).length, ok = ch => of(ch).filter(i => prog[i]?.last === 'right').length;
-  const HL = Object.values(M.heroes), paper = q => !!(q.tab || q.passage), len = {}, long = q => (len[q.id] ??= (q.q + Object.values(q.o).join('') + (q.passage || []).join('')).length) >= LONG;
+  const HL = Object.values(M.heroes), paper = q => !!(q.tab || q.passage), len = {}, size = q => len[q.id] ??= (q.q + Object.values(q.o).join('') + (q.passage || []).join('')).length, cut = {}, long = q => { const st = CARDS[q.card].st; return size(q) >= (cut[st] ??= Math.min(LONG, Object.values(QS).filter(x => CARDS[x.card]?.st === st).map(size).sort((a, b) => a - b).at(-Math.ceil(COUNT[st] * .38)) ?? LONG)); };   // 글이 긴 문제: 그 층에서 긴 쪽 38%
   // 층은 그 층 카드에 문항이 있고(made) 앞 층 우두머리를 처리했을 때 열림. floor는 과목 안에서 몇 번째 층까지 올라갔는지
   const made = st => !!STAGES[st] && !STAGES[st].soon && Object.keys(CARDS).some(c => CARDS[c].st === st && byCard[c]), nth = st => CHAPTERS[chOf(st)].st.indexOf(st);
   const ready = ch => !!ids[ch]?.length, isOpen = st => made(st) && nth(st) <= M.floor[chOf(st)], topOf = ch => CHAPTERS[ch].st.filter(isOpen).at(-1) ?? CHAPTERS[ch].st[0];
-  const view = () => ({st:M.st, seen, ok, hard:ch => Math.max(...CHAPTERS[ch].st.map(s => M.diffs[s])) > 1 ? 1 : 0, kills:f => Object.keys(M.foes).reduce((a, k) => a + (FOES[k] && (!f || f(FOES[k])) ? M.foes[k] : 0), 0), notes:M.notes, days:M.days, foes:M.foes, figs:() => all.filter(i => paper(QS[i]) && prog[i]?.right).length, starSum:() => Object.values(M.stars).reduce((a, s) => a + s.s, 0),
+  const view = () => ({st:M.st, seen, ok, hard:ch => Math.max(...CHAPTERS[ch].st.map(s => M.diffs[s])) > 1 ? 1 : 0, kills:f => Object.keys(M.foes).reduce((a, k) => a + (FOES[k] && (!f || f(FOES[k])) ? M.foes[k] : 0), 0), notes:M.notes, days:M.days, foes:M.foes, chief:() => STAGES.reduce((a, s) => a + (M.st['b' + s.id] || 0), 0), floors:() => STAGES.filter(s => M.st['b' + s.id]).length, passed:() => CHAPTERS.filter(c => ids[c.id].length && ok(c.id) >= Math.ceil(ids[c.id].length * PASS)).length, judged:() => QS.std.filter(i => prog[i]?.right).length, figs:() => all.filter(i => paper(QS[i]) && prog[i]?.right).length, starSum:() => Object.values(M.stars).reduce((a, s) => a + s.s, 0),
     topLv:() => Math.max(...HL.map(h => h.lv)), topG:() => Math.max(...HL.map(h => h.g)), worn:() => HL.reduce((a, h) => a + h.tr.filter(Boolean).length, 0)});
   const find = u => M.inv.find(x => x.u === u);
 
@@ -152,7 +153,7 @@ function makeMeta(M, QS, prog, rnd = Math.random){
   function promoteInfo(h){ const H = M.heroes[h]; if (H.g >= 4) return null; const lv = HGRADE_LV[H.g], sp = HEROES[h].sp[H.g], ink = [40,100,220,480][H.g]; return {lv, sp, ink, ok:H.lv >= lv && H.spec.length >= sp && M.ink >= ink}; }
   function promote(h){ const p = promoteInfo(h); if (!p || !p.ok) return false; M.ink -= p.ink; M.heroes[h].g++; return true; }
 
-  /* 일일 의뢰와 출근 */
+  /* 오늘의 의뢰와 출근 */
   function today(){
     const d = dayKey(); if (M.lastDay !== d){ M.lastDay = d; M.days++; }
     if (!M.daily || M.daily.d !== d){ const idx = DAILY.map((_, i) => i).sort((a, b) => hash(d + a) - hash(d + b)).slice(0, 3); M.daily = {d, q:idx.map(i => ({i, n:0, got:0})), all:0}; }
@@ -162,16 +163,16 @@ function makeMeta(M, QS, prog, rnd = Math.random){
   const boardK = () => 1 + (M.office.board || 0) * .25;
   function claimDaily(i){ const x = today().q[i]; if (x.got || x.n < DAILY[x.i][1]) return null; x.got = 1; const ink = Math.round(30 * boardK()); M.ink += ink; return {ink}; }
   function claimAll(){ const d = today(); if (d.all || d.q.some(x => !x.got)) return null; d.all = 1; return addGear(2, {g:Math.max(1, rollGrade(2))}); }
-  /* 단계 목표: 과목마다 지금 것 하나만 보여 주고, 받으면 다음으로 */
-  const goalAt = (i, ch = 0) => { const l = goalsOf(ch), g = l[i]; if (!g) return null; const now = Math.min(g[2], g[3](view()) || 0); return {i, ch, of:l.length, name:g[0], text:g[1], goal:g[2], now, reward:g[4], done:now >= g[2]}; };
-  const goalOf = (ch = 0) => goalAt(M.goals[ch], ch);
-  function claimGoal(ch = 0){ const g = goalOf(ch); if (!g || !g.done) return null; M.goals[ch]++; const r = g.reward; if (r.ink) M.ink += r.ink; return {ink:r.ink || 0, gear:r.gear ? addGear(0, {g:r.gear}) : null}; }
+  /* 단계 목표: 과목마다(ch -1은 첫걸음) 지금 것 하나만 보여 주고, 받으면 다음으로 */
+  const goalAt = (i, ch = -1) => { const l = goalsOf(ch), g = l[i]; if (!g) return null; const now = Math.min(g[2], g[3](view()) || 0); return {i, ch, of:l.length, name:g[0], text:g[1], goal:g[2], now, reward:g[4], done:now >= g[2]}; };
+  const goalOf = (ch = -1) => goalAt(ch < 0 ? M.first : M.goals[ch], ch);
+  function claimGoal(ch = -1){ const g = goalOf(ch); if (!g || !g.done) return null; ch < 0 ? M.first++ : M.goals[ch]++; const r = g.reward; if (r.ink) M.ink += r.ink; return {ink:r.ink || 0, gear:r.gear ? addGear(0, {g:r.gear}) : null}; }
   // 과목별 합격선까지: 마지막으로 풀었을 때 맞힌 문항 수 기준
   function passInfo(ch = 0){ const total = ids[ch].length, right = ok(ch), line = Math.ceil(total * PASS), left = Math.max(0, line - right), days = M.exam ? daysTo(M.exam) : null; return {ch, right, line, total, pct:total ? Math.floor(right / total * 100) : 0, ready:total > 0, left, days, per:days > 0 ? Math.ceil(left / days) : null}; }
   /* 업적 */
-  const achState = () => { const v = view(); return Object.entries(ACHV).filter(([, a]) => !a[5] || ready(a[5])).map(([id, a]) => ({id, name:a[0], text:a[1], goal:a[2], now:Math.min(a[2], a[3](v)), ink:a[4], got:M.ach.includes(id)})); };
+  const achState = () => { const v = view(); return Object.entries(ACHV).map(([id, a]) => ({id, name:a[0], text:a[1], goal:a[2], now:Math.min(a[2], a[3](v)), ink:a[4], got:M.ach.includes(id)})); };
   function claimAch(id){ const a = achState().find(x => x.id === id); if (!a || a.got || a.now < a.goal) return 0; M.ach.push(id); M.ink += a.ink; return a.ink; }
-  const readyCount = () => achState().filter(a => !a.got && a.now >= a.goal).length + today().q.filter(x => !x.got && x.n >= DAILY[x.i][1]).length + (!today().all && today().q.every(x => x.got) ? 1 : 0) + CHAPTERS.filter(c => ready(c.id) && goalOf(c.id)?.done).length;
+  const readyCount = () => achState().filter(a => !a.got && a.now >= a.goal).length + today().q.filter(x => !x.got && x.n >= DAILY[x.i][1]).length + (!today().all && today().q.every(x => x.got) ? 1 : 0) + [-1, ...CHAPTERS.map(c => c.id)].filter(c => goalOf(c)?.done).length;
   function buyOffice(k){ const l = M.office[k] || 0, c = OFFICE[k].cost[l]; if (c === undefined || M.ink < c) return false; M.ink -= c; M.office[k] = l + 1; return true; }
   // 쪽지는 과목마다 12장씩. 그 과목 것을 앞에서부터
   function addNote(ch = 0){ const i = NOTES.findIndex((_, k) => Math.floor(k / 12) === ch && !M.notes.includes(k)); if (i < 0){ M.ink += 15; return -1; } M.notes.push(i); return i; }
@@ -181,7 +182,7 @@ function makeMeta(M, QS, prog, rnd = Math.random){
 /* 기록 옮기기: 압축한 글자 코드.
    코드는 남에게서 받을 수도 있고 화면은 innerHTML로 그리므로, 저장본에 나올 수 없는 것이 하나라도 있으면 통째로 받지 않음.
    글이 올 수 있는 칸은 TEXT에 적힌 것만이고 나머지는 숫자. 글자도 이름, 날짜, 안내 글에 쓰는 것만. 글이 들어가는 칸을 새로 만들면 TEXT에 더할 것 */
-const PLAIN = /^(?:[\w가-힣 .,:%+−×÷-]|& )*$/, TEXT = new Set('ach at c cards cut d day exam expr fix foe foes from goals got h heroes id item items k kind last lastDay lastEnc log lostTo met on order out party phase prev q recent relics seen seenStory sk spec stage t tr traits trig ups v wrong x'.split(' '));
+const PLAIN = /^(?:[\w가-힣 .,:%+−×÷^-]|& )*$/, TEXT = new Set('ach at c cards cut d day exam expr fix foe foes from goals got h heroes id item items k kind last lastDay lastEnc log lostTo met on order out party phase prev q recent relics seen seenStory sk spec stage t tr traits trig ups v wrong x'.split(' '));
 const plain = (v, key = '', deep = 0) => v === null || typeof v === 'boolean' || (typeof v === 'number' ? Number.isFinite(v) : typeof v === 'string' ? TEXT.has(key) && v.length <= 200 && PLAIN.test(v) : deep < 12 && Object.entries(v).every(([k, x]) => k !== '__proto__' && PLAIN.test(k) && plain(x, Array.isArray(v) ? key : k, deep + 1)));
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
