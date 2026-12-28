@@ -37,7 +37,7 @@ function vBoard(fresh){
 }
 function bdGoal(ch){
   const g = G.goalOf(ch), of = goalsOf(ch).length, n = Math.min((ch < 0 ? M().first : M().goals[ch]) + 1, of), head = `<i class="bd-pin"></i><header>${bkSubs()}<button type="button" class="more bd-all" data-steps="${ch}" aria-label="전체 단계 ${n} / ${of}">단계<b>${n} / ${of}</b></button></header>`;
-  if (!g) return `<article class="bd-goal end">${head}<div class="bd-main"><div><h2>${ch < 0 ? '첫걸음 끝' : `${eng(CHAPTERS[ch].en)} 목표 끝`}</h2><p>${of}단계를 모두 마쳤어요</p></div></div><span class="bar gold"><i></i><b>${of} / ${of}</b></span><i class="bd-clear"></i></article>`;
+  if (!g) return `<article class="bd-goal end">${head}<div class="bd-main"><div><h2>${ch < 0 ? '첫걸음 끝' : `${eng(CHAPTERS[ch].en)} 목표 끝`}</h2><p>${of}단계를 모두 마쳤음</p></div></div><span class="bar gold"><i></i><b>${of} / ${of}</b></span><i class="bd-clear"></i></article>`;
   return `<article class="bd-goal${g.done ? ' ok' : ''}${BK.hit === 'goal' ? ' swap' : ''}">${head}<div class="bd-main"><div><h2>${g.name}</h2><p>${g.text}</p></div>${giftBox(g.reward)}</div>${g.done ? `<button type="button" class="btn gold" data-claim="${ch}">${gift(g.reward)} 받기</button>` : `<span class="bar"><i style="transform:scaleX(${g.now / g.goal})"></i><b>${g.now} / ${g.goal}</b></span>`}</article>`;
 }
 // 의뢰마다의 그림
@@ -87,16 +87,16 @@ function bkCards(ch){
 const stem = q => en(q.std ? q.full : [...(q.passage || []), q.q].join(' '));      // 문제의 앞부분. 해설은 답을 고른 뒤에만
 function bkWrong(ch){
   const l = E.wrongs(CHAPTERS[ch].st[0]), n = l.length, at = BK.wr[ch] = Math.max(0, Math.min(BK.wr[ch] || 0, n - 1)), i = l[at], q = QS[i];
-  if (!n) return [tally(0, 0, '오답').replace('0 / 0', '0'), G.ids[ch].some(i => prog[i]) ? '<div class="wr none"><i class="wr-end"></i><p>남은 오답이 없어요</p></div>' : `<div class="wr none">${gi('m-note')}<p>아직 푼 문제가 없어요</p></div>`];
+  if (!n) return [tally(0, 0, '오답').replace('0 / 0', '0'), G.ids[ch].some(i => prog[i]) ? '<div class="wr none"><i class="wr-end"></i><p>남은 오답 없음</p></div>' : `<div class="wr none">${gi('m-note')}<p>아직 푼 문제 없음</p></div>`];
   return [`<div class="wr-nav${n > 9 ? ' long' : ''}"><button type="button" class="iconbtn" data-wr="-1" aria-label="앞 문제" ${at ? '' : 'disabled'}>${eu('u-back')}</button><b>${at + 1} / ${n}</b><button type="button" class="iconbtn" data-wr="1" aria-label="다음 문제" ${at < n - 1 ? '' : 'disabled'}>${eu('u-next')}</button></div>`,
-    `<div class="wr"><article class="wr-q${BK.way ? BK.way > 0 ? ' next' : ' prev' : ''}">${cardPic(q.card, 'span', 'wr-art')}<svg class="wr-x" viewBox="0 0 100 100" aria-hidden="true"><path d="M9 15C15 8 21 8 26 14C46 38 70 62 95 80C97 84 93 88 88 86C58 72 28 46 9 15Z"/><path d="M90 8C95 10 95 16 91 21C70 48 44 74 14 95C8 97 4 92 8 87C32 60 62 34 90 8Z"/></svg><div class="wr-t"><h2>${eng(topic(q))}</h2><small>${floorNo(CARDS[q.card].st)} ${qtype(q)}</small><p lang="en">${stem(q)}</p></div><button type="button" class="btn red" data-again="${i}">다시 풀기</button></article><p class="wr-say">${gi('n-ghost')}4개부터 지도에 되살아난 오답이 나타나요</p></div>`];
+    `<div class="wr"><article class="wr-q${BK.way ? BK.way > 0 ? ' next' : ' prev' : ''}">${cardPic(q.card, 'span', 'wr-art')}<svg class="wr-x" viewBox="0 0 100 100" aria-hidden="true"><path d="M9 15C15 8 21 8 26 14C46 38 70 62 95 80C97 84 93 88 88 86C58 72 28 46 9 15Z"/><path d="M90 8C95 10 95 16 91 21C70 48 44 74 14 95C8 97 4 92 8 87C32 60 62 34 90 8Z"/></svg><div class="wr-t"><h2>${eng(topic(q))}</h2><small>${floorNo(CARDS[q.card].st)} ${qtype(q)}</small><p lang="en">${stem(q)}</p></div><button type="button" class="btn red" data-again="${i}">다시 풀기</button></article><p class="wr-say">${gi('n-ghost')}4개부터 지도에 되살아난 오답이 나타남</p></div>`];
 }
 /* 비교표: 층마다 우두머리 한 쌍이 뜻하는 두 개념. 우두머리전에서 본 글만 왼쪽, 둘 다, 오른쪽으로 갈라 모음 */
 function bkVs(ch){
   const l = CHAPTERS[ch].st.filter(G.made), st = l.includes(BK.vs.st) ? BK.vs.st : l.find(s => QS.std.some(i => QS[i].st === s && prog[i])) ?? l[0], P = PAIRS[st], all = QS.std.filter(i => QS[i].st === st), met = i => !!prog[i], g = BK.vs.g || 'I', mine = all.filter(i => QS[i].std === g), show = mine.filter(met), boss = [].concat(STAGES[st].boss), left = mine.length - show.length;
   const tabs = [['I', boss[0]], ['B'], ['G', boss[1] || boss[0]]].map(([k, f]) => `<button type="button" class="vs-t k-${k}" data-vs="${k}" aria-pressed="${k === g}">${f ? `<span class="vs-pic">${img(FOES[f].art)}</span>` : `<span class="vs-pic both">${eu('u-swap')}</span>`}<b lang="en">${esc(P[k][0])}</b><small>${P[k][1]}</small></button>`).join('');
   return [`${l.length > 1 ? `<div class="vs-fl" role="group" aria-label="층">${l.map(s => `<button type="button" data-vsf="${s}" aria-pressed="${s === st}">${floorNo(s)}</button>`).join('')}</div>` : tally(all.filter(met).length, all.length, '본 글')}`,
-    `<div class="vs"><div class="vs-tabs" role="group" aria-label="갈래">${tabs}</div><div class="bk-in vs-l" data-keep="vs${st}${g}">${show.map(i => `<button type="button" class="vs-r${prog[i].last === 'wrong' ? ' bad' : ''}" data-q="${i}"><b lang="en">${en(QS[i].full)}</b><small>${esc(QS[i].fix)}</small></button>`).join('')}${!left ? '' : show.length ? `<p class="bk-say">아직 안 나온 글 ${left}개</p>` : `<div class="vs-none">${gi('n-boss')}<p>우두머리전에서 본 글이 여기에 모여요</p></div>`}</div></div>`];
+    `<div class="vs"><div class="vs-tabs" role="group" aria-label="갈래">${tabs}</div><div class="bk-in vs-l" data-keep="vs${st}${g}">${show.map(i => `<button type="button" class="vs-r${prog[i].last === 'wrong' ? ' bad' : ''}" data-q="${i}"><b lang="en">${en(QS[i].full)}</b><small>${esc(QS[i].fix)}</small></button>`).join('')}${!left ? '' : show.length ? `<p class="bk-say">아직 안 나온 글 ${left}개</p>` : `<div class="vs-none">${gi('n-boss')}<p>우두머리전에서 본 글이 여기에 모임</p></div>`}</div></div>`];
 }
 /* 이야기: 열두 층이 한 줄로. 층마다 장면 넷에, 과목의 첫 층에는 매점이 더 붙음. 본 장면은 밝은 봉인, 못 본 장면은 자물쇠 */
 const TALES = [['in', '입구', 'u-door'], ['mid', '중간', 'n-rest'], ['boss', '결전', 'n-boss'], ['out', '끝', 'u-flag']], LOSE = ['첫', '두', '세', '네'];
@@ -111,27 +111,27 @@ function bkTale(){
     ${all.map(s => floor(s) + (after[s + 1] ? side(...after[s + 1]) : '')).join('')}
     ${faces('쓰러진 새벽', [1, 2, 3, 4].filter(i => has('lose' + i) && STORY['lose' + i]).map(i => `<button type="button" class="tl-p" data-story="lose${i}">${me}<b>${LOSE[i - 1]} 번째</b></button>`))}
     ${faces('합류', Object.keys(HEROES).filter(h => has('join_' + h) && STORY['join_' + h]).map(h => `<button type="button" class="tl-p" data-story="join_${h}"><span class="medal">${face(h)}</span><b>${HEROES[h].name}</b></button>`))}
-    ${faces(`난로 대화 ${M().camp.length} / ${CAMP.length}`, M().camp.filter(i => CAMP[i]).map(i => `<button type="button" class="tl-p tl-duo" data-camp="${i}" aria-label="${wa(HEROES[CAMP[i].of[0]].name)} ${HEROES[CAMP[i].of[1]].name}">${CAMP[i].of.map(h => `<span class="medal">${face(h)}</span>`).join('')}</button>`), '동료 둘의 조합이 맞으면 난로에서 들을 수 있어요')}</div>`];
+    ${faces(`난로 대화 ${M().camp.length} / ${CAMP.length}`, M().camp.filter(i => CAMP[i]).map(i => `<button type="button" class="tl-p tl-duo" data-camp="${i}" aria-label="${wa(HEROES[CAMP[i].of[0]].name)} ${HEROES[CAMP[i].of[1]].name}">${CAMP[i].of.map(h => `<span class="medal">${face(h)}</span>`).join('')}</button>`), '동료 둘의 조합이 맞으면 난로에서 들을 수 있음')}</div>`];
 }
 // 쪽지: 과목마다 12장. 고른 쪽지는 위에 크게
 function bkNotes(ch){
   const l = Array.from({length:12}, (_, i) => ch * 12 + i).filter(i => NOTES[i]), y = l.filter(i => M().notes.includes(i)), at = y.includes(BK.nt[ch]) ? BK.nt[ch] : y[y.length - 1];
-  return [tally(y.length, l.length, '쪽지'), `<div class="nt"><article class="nt-big${at === undefined ? ' none' : ''}${BK.hit === 'nt' ? ' new' : ''}"><i class="bd-pin"></i>${at === undefined ? `${gi('m-note')}<p>주인 없는 책상, 정예, 우두머리에게서 얻을 수 있어요</p>` : `<b>${at % 12 + 1}</b><p>${NOTES[at]}</p>`}</article><div class="nt-g">${l.map(i => y.includes(i) ? `<button type="button" class="nt-b" data-nt="${i}" aria-pressed="${i === at}" aria-label="쪽지 ${i % 12 + 1}"><i class="bd-pin"></i>${i % 12 + 1}</button>` : '<span class="nt-no"></span>').join('')}</div></div>`];
+  return [tally(y.length, l.length, '쪽지'), `<div class="nt"><article class="nt-big${at === undefined ? ' none' : ''}${BK.hit === 'nt' ? ' new' : ''}"><i class="bd-pin"></i>${at === undefined ? `${gi('m-note')}<p>주인 없는 책상, 정예, 우두머리에게서 얻을 수 있음</p>` : `<b>${at % 12 + 1}</b><p>${NOTES[at]}</p>`}</article><div class="nt-g">${l.map(i => y.includes(i) ? `<button type="button" class="nt-b" data-nt="${i}" aria-pressed="${i === at}" aria-label="쪽지 ${i % 12 + 1}"><i class="bd-pin"></i>${i % 12 + 1}</button>` : '<span class="nt-no"></span>').join('')}</div></div>`];
 }
 // 도감: 처음 나오는 층의 차례대로. 고른 것은 위에 크게. 유물도 같은 격자
 function bkDex(on){
   const cells = (l, y, r, at, name, pic) => `<div class="bk-in dx-g" data-keep="dex${on}">${l.map(k => `<button type="button" class="cell r${r(k)}${y(k) ? '' : ' no'}" data-dx="${k}" aria-pressed="${k === at}" aria-label="${y(k) ? name(k) : '아직 모름'}">${pic(k)}</button>`).join('')}</div>`;
   if (on === 'r'){
     const l = Object.keys(RELICS).sort((a, b) => RELICS[a].g - RELICS[b].g), y = k => M().relics.includes(k), at = RELICS[BK.dx.r] ? BK.dx.r : l.find(y) || l[0], r = RELICS[at];
-    return [tally(M().relics.length, l.length, '유물'), `<article class="dx-st relic${BK.hit === 'dx' ? ' new' : ''}${y(at) ? '' : ' no'}"><span class="cell r${r.g}">${gi('r-' + at)}</span><span class="tag">${GRADE[r.g]}</span><h2>${y(at) ? r.name : '모르는 유물'}</h2></article><div class="dx-say"><p>${y(at) ? r.text : '얻으면 기록돼요'}</p></div>${cells(l, y, k => RELICS[k].g, at, k => RELICS[k].name, k => gi('r-' + k))}`];
+    return [tally(M().relics.length, l.length, '유물'), `<article class="dx-st relic${BK.hit === 'dx' ? ' new' : ''}${y(at) ? '' : ' no'}"><span class="cell r${r.g}">${gi('r-' + at)}</span><span class="tag">${GRADE[r.g]}</span><h2>${y(at) ? r.name : '모르는 유물'}</h2></article><div class="dx-say"><p>${y(at) ? r.text : '얻으면 기록됨'}</p></div>${cells(l, y, k => RELICS[k].g, at, k => RELICS[k].name, k => gi('r-' + k))}`];
   }
   const all = foesOf(on), left = new Set(all), l = [], where = {}; CHAPTERS[on].st.forEach(s => { const t = STAGES[s]; uniq([...t.foes, ...t.enc.flat(), ...t.elite, ...[].concat(t.boss).flatMap(f => [f, ...FOES[f].moves.flatMap(m => m.call || [])])]).forEach(k => { if (left.delete(k)){ l.push(k); where[k] = t; } }); }); l.push(...left);
   const y = k => M().foes[k] || 0, at = l.includes(BK.dx[on]) ? BK.dx[on] : l.find(y) || l[0], f = FOES[at], n = y(at), rank = f.boss ? ['n-boss', '우두머리'] : f.elite ? ['n-elite', '정예'] : f.aide ? ['i-call', '부하'] : null;
-  return [tally(all.filter(y).length, all.length, '만난 적'), `<article class="dx-st${BK.hit === 'dx' ? ' new' : ''}${n ? '' : ' no'}" style="--bg:url(img/${(where[at] || STAGES[CHAPTERS[on].st[0]]).bg}.webp)"><span class="dx-art">${img(f.art)}</span>${rank ? `<span class="tag">${gi(rank[0])}${rank[1]}</span>` : ''}${n ? `<span class="tag n">${n}번 처리</span>` : ''}<h2>${n ? f.name : '만나지 못한 적'}</h2></article><div class="dx-say"><p>${n ? f.lore : '처리하면 기록돼요'}</p>${n ? foeWords(at).map(t => `<p class="skill">${t}</p>`).join('') : ''}</div>${cells(l, y, k => FOES[k].boss ? 4 : FOES[k].elite ? 3 : 0, at, k => FOES[k].name, k => img(FOES[k].art))}`];
+  return [tally(all.filter(y).length, all.length, '만난 적'), `<article class="dx-st${BK.hit === 'dx' ? ' new' : ''}${n ? '' : ' no'}" style="--bg:url(img/${(where[at] || STAGES[CHAPTERS[on].st[0]]).bg}.webp)"><span class="dx-art">${img(f.art)}</span>${rank ? `<span class="tag">${gi(rank[0])}${rank[1]}</span>` : ''}${n ? `<span class="tag n">${n}번 처리</span>` : ''}<h2>${n ? f.name : '만나지 못한 적'}</h2></article><div class="dx-say"><p>${n ? f.lore : '처리하면 기록됨'}</p>${n ? foeWords(at).map(t => `<p class="skill">${t}</p>`).join('') : ''}</div>${cells(l, y, k => FOES[k].boss ? 4 : FOES[k].elite ? 3 : 0, at, k => FOES[k].name, k => img(FOES[k].art))}`];
 }
 /* 단원 창: 카드가 뒤집혀 나오고, 문항 구슬을 누르면 해설 */
 function unitDlg(c){
-  const l = G.byCard[c], s = starOf(c), left = G.starLeft(c), b = pop(unit(c), `<div class="un"><span class="un-c"><span class="${slipCls({c})}">${slipIn({c})}</span><i></i></span><div class="un-t"><span class="un-s" role="img" aria-label="별 ${s}개">${[1, 2, 3].map(i => `<i class="${i <= s ? 'on' : ''}"></i>`).join('')}</span><p>${effLong({c})}</p><small>${left > 0 ? `오늘 ${left}문항 더 맞히면 별 1개` : left ? '다음 별은 내일부터' : '별을 다 모았어요'}</small><small>별 1개당 위력 10% 증가</small></div></div>
+  const l = G.byCard[c], s = starOf(c), left = G.starLeft(c), b = pop(unit(c), `<div class="un"><span class="un-c"><span class="${slipCls({c})}">${slipIn({c})}</span><i></i></span><div class="un-t"><span class="un-s" role="img" aria-label="별 ${s}개">${[1, 2, 3].map(i => `<i class="${i <= s ? 'on' : ''}"></i>`).join('')}</span><p>${effLong({c})}</p><small>${left > 0 ? `오늘 ${left}문항 더 맞히면 별 1개` : left ? '다음 별은 내일부터' : '별을 다 모았음'}</small><small>별 1개당 위력 10% 증가</small></div></div>
     <div class="un-q">${l.map((i, k) => { const p = prog[i]?.last; return `<button type="button" class="${p === 'right' ? 'ok' : p ? 'bad' : ''}" data-q="${i}" ${p ? '' : 'disabled'} aria-label="${k + 1}번 ${qtype(QS[i])}, ${p === 'right' ? '맞힘' : p ? '틀림' : '아직 안 봄'}"><i>${p ? eu(p === 'right' ? 'u-check' : 'u-close') : ''}</i></button>`; }).join('')}</div>${noteTo(l.map(i => QS[i].s))}`);
   b.onclick = e => { const i = e.target.closest('[data-q]')?.dataset.q; if (i) prog[i].last === 'wrong' ? retry(i) : review(i); };
 }
@@ -144,7 +144,7 @@ function retry(i){
   const b = pop(eng(topic(q)), `<div class="review bk-rv">${P ? `<p class="q full" lang="en">${en(q.full)}</p><p class="ask">${P.ask}</p>` : body(q, 1)}<div class="opts">${l.map(([k, t], n) => `<button type="button" class="opt" data-re="${k}"><span class="k">${ABC[n]}</span><span lang="en">${en(t)}</span></button>`).join('')}</div></div>`, '해설 보기', () => {}, '닫기');
   const show = k => {
     const ok = k && right(k), mine = k && !ok ? [[P?.[k][2], 'bad', '내가 고른 답']] : [];
-    b.innerHTML = `<div class="review bk-rv">${k ? `<p class="re-say${ok ? '' : ' no'}"><b>${ok ? '맞았어요' : '틀렸어요'}</b>연습이라 기록은 바뀌지 않아요</p>` : ''}${P ? ruling(q, [[P[q.std][2], 'good', '정답'], ...mine]) : explain(q, {res:{ok:ok || !k}, chosen:k || null, plain:1})}</div>`;
+    b.innerHTML = `<div class="review bk-rv">${k ? `<p class="re-say${ok ? '' : ' no'}"><b>${ok ? '정답' : '오답'}</b>연습이라 기록은 바뀌지 않음</p>` : ''}${P ? ruling(q, [[P[q.std][2], 'good', '정답'], ...mine]) : explain(q, {res:{ok:ok || !k}, chosen:k || null, plain:1})}</div>`;
     $('popF').innerHTML = '<button type="button" class="btn" data-no>닫기</button>'; turned = performance.now(); b.onclick = null; b.scrollTop = 0; evenLines(b); if (k) ok ? sfx.stamp() : sfx.no();
   };
   evenLines(b); b.onclick = e => { const x = e.target.closest('[data-re]'); if (x) show(x.dataset.re); };
@@ -157,10 +157,10 @@ function lSet(fresh){
   return `<section class="sf${fresh ? ' fresh' : ''}" data-k="set"><div class="sf-in">
     <div class="sf-snd"><h2>소리</h2><button type="button" class="sf-sw${snd ? ' on' : ''}" data-sound role="switch" aria-checked="${snd}"></button></div>
     <dl class="sf-n">${nums.map(([n, v, i]) => `<div><dd>${glyph(i)}${fmt(v)}</dd><dt>${n}</dt></div>`).join('')}</dl>
-    <div class="sf-row"><p><b>기록 옮기기</b><small>이 브라우저에만 저장돼요</small></p><button type="button" class="btn" data-a="export">코드 만들기</button><button type="button" class="btn" data-a="import">코드 넣기</button></div>
+    <div class="sf-row"><p><b>기록 옮기기</b><small>이 브라우저에만 저장됨</small></p><button type="button" class="btn" data-a="export">코드 만들기</button><button type="button" class="btn" data-a="import">코드 넣기</button></div>
     <div class="sf-row one"><p><b>버전 ${APP}</b></p><button type="button" class="btn" data-ver>새 버전 확인</button><small>저장된 버전 <span id="verNo">확인 중</span><span id="verMsg" role="status"></span></small></div>
     <a class="btn" href="${NOTE_URL.replace(/note\/$/, 'notes')}" target="_blank" rel="noopener">${eu('u-book')}CFA 요약노트 열기</a>
-    <div class="sf-law"><p>CFA Institute와 관계없는 개인 학습용이에요. 문항은 모두 새로 썼어요.</p><p>CFA는 CFA Institute의 등록 상표예요.</p></div></div></section>`;
+    <div class="sf-law"><p>CFA Institute와 관계없는 개인 학습용. 문항은 모두 새로 썼음.</p><p>CFA는 CFA Institute의 등록 상표.</p></div></div></section>`;
 }
 
 /* 이 화면들만의 누르기. 나머지는 hub.js의 처리기가 받음 */

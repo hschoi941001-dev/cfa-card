@@ -114,11 +114,11 @@ function toBattle(){
 }
 /* 처음 겪는 것마다 한 번씩, 실제 화면을 비추며 알려 줌. 아무 데나 누르면 다음으로 */
 const COACH = {
-  tip:[['#hand', '카드를 고르면 문제가 나와요. 맞히면 카드가 발동하고, 틀리면 불발이에요.'], ['#team', '문제를 풀 동료예요. 특기에 맞는 동료가 자동으로 선택돼요. 얼굴을 누르면 바꿀 수 있어요.'], ['.foe-t[aria-pressed=true] .f-top', '적의 다음 행동이에요. 칼 옆 숫자는 받을 피해예요. 적이 공격하려 하면 방어 카드부터 쓰세요.'], ['#energy', '이번 턴에 쓸 수 있는 기력이에요. 다 쓰면 턴을 넘기세요.']],
-  many:[['.foe-t:not(.out), .foe-t:not(.out) .f-top, #foeName', '적이 여럿이면 눌러서 고르세요. 금색 고리가 있는 적이 카드에 맞아요.']],
-  curse:[['#hand .slip.curse', '틀리면 저주 카드가 생겨요. 들고 턴을 넘기면 체력이 2 줄어요. 같은 단원 문제를 맞히면 사라져요.']],
-  tired:[['.mem.tired', '한 턴에 두 번 나서면 지쳐서 위력이 25% 줄어요. 다음 턴에 회복돼요.']],
-  std:() => { const [a, b] = standing().map(id => FOES[id].name), own = COACH.own(); return [['.foe-t:not(.out), .foe-t:not(.out) .f-top, #foeName', `${wa(a)} ${b}의 싸움이에요. 공격 카드마다 문제 대신 짧은 영어 글이 적혀 있어요.`], ['#hand .slip.atk', own.length ? '공격 카드를 고르고 글에 적힌 행동을 해도 되는지 고르세요. 맞히면 바로 때려요.' : '공격 카드를 고르고 글에 맞는 쪽 얼굴을 누르세요. 맞히면 바로 때려요. 둘 다 맞는 글이면 가운데를 누르세요.'], ...own, ['#me', '틀리면 잘못 본 쪽이 반격해요. 방어가 있으면 막을 수 있어요.']]; },
+  tip:[['#hand', '카드를 고르면 문제가 나옴. 맞히면 카드 발동, 틀리면 불발.'], ['#team', '문제를 풀 동료. 특기에 맞는 동료가 자동으로 선택됨. 얼굴을 누르면 변경.'], ['.foe-t[aria-pressed=true] .f-top', '적의 다음 행동. 칼 옆 숫자는 받을 피해. 적이 공격하려 하면 방어 카드부터 사용.'], ['#energy', '이번 턴에 쓸 수 있는 기력. 다 쓰면 턴 넘기기.']],
+  many:[['.foe-t:not(.out), .foe-t:not(.out) .f-top, #foeName', '적이 여럿이면 눌러서 선택. 금색 고리가 있는 적이 카드에 맞음.']],
+  curse:[['#hand .slip.curse', '틀리면 저주 카드가 생김. 들고 턴을 넘기면 체력 2 감소. 같은 단원 문제를 맞히면 사라짐.']],
+  tired:[['.mem.tired', '한 턴에 두 번 나서면 지쳐서 위력 25% 감소. 다음 턴에 회복.']],
+  std:() => { const [a, b] = standing().map(id => FOES[id].name), own = COACH.own(); return [['.foe-t:not(.out), .foe-t:not(.out) .f-top, #foeName', `${wa(a)} ${b}의 싸움. 공격 카드마다 문제 대신 짧은 영어 글이 적혀 있음.`], ['#hand .slip.atk', own.length ? '공격 카드를 고르고 글에 적힌 행동을 해도 되는지 판단. 맞히면 바로 공격.' : '공격 카드를 고르고 글에 맞는 쪽 얼굴 선택. 맞히면 바로 공격. 둘 다 맞는 글이면 가운데 선택.'], ...own, ['#me', '틀리면 잘못 본 쪽이 반격함. 방어가 있으면 막을 수 있음.']]; },
   own:() => PAIRS[S.stage].how ? [['#hand .slip.atk', PAIRS[S.stage].how]] : []      // 답 셋의 뜻이 다른 층과 다른 곳. 다른 층의 판정을 먼저 겪은 사람에게도 한 번 알림
 };
 const tips = k => typeof COACH[k] === 'function' ? COACH[k]() : COACH[k];
@@ -289,7 +289,7 @@ function gridPop(title, l, none, head = ''){
   const say = k => { const x = l[k]; all.forEach((c, i) => c.setAttribute('aria-pressed', i === k)); b.querySelector('.cell-say').innerHTML = `<h3>${x.n}</h3>${x.kind === undefined ? gtag(x.g) : `<small>${x.kind}</small>`}<p>${x.t}</p>`; };
   b.querySelector('.cells').onclick = e => { const c = e.target.closest('[data-cell]'); if (c){ sfx.card(); say(+c.dataset.cell); } }; say(0);
 }
-const relicPop = () => gridPop('가진 유물', S.relics.map(r => ({i:gi('r-' + r), n:RELICS[r].name, g:RELICS[r].g, t:RELICS[r].text})), '아직 없어요. 정예, 서류함, 매점에서 얻어요.');
+const relicPop = () => gridPop('가진 유물', S.relics.map(r => ({i:gi('r-' + r), n:RELICS[r].name, g:RELICS[r].g, t:RELICS[r].text})), '아직 없음. 정예, 서류함, 매점에서 얻음.');
 $('tray').onclick = e => {
   const b = e.target.closest('button'); if (!b || busy) return;
   if ('relics' in b.dataset) return relicPop();
@@ -316,7 +316,7 @@ async function rule(said){
   busy = true; introOff(); const q = QS[c.q], h = who || E.best(S, sel), card = held.get(c), one = standing().length < 2 && ruleAsk(), want = E.verdict(S, c.q), ok = said === want, hint = E.takeHint(S), n = S.stats, names = [want, said].map(k => ruleWord(k)[one ? 0 : 2]), p = {c:{...c}, h, card, res:{ok}, rule:1, hp:S.hp, block:S.fight.block};
   p.ev = E.judge(S, sel, h, said, {safe:hint?.safe || 0, sure:hint?.sure || 0}); n.rule = (n.rule || 0) + 1; n.ruleOk = (n.ruleOk || 0) + ok; save();
   if (ok){ const st = document.createElement('i'); st.className = 'seal-stamp seal-sm'; card?.append(st); sfx.stamp(); await wait(360); return after(p); }
-  busy = false; pending = p; reveal(q, '불발', h, ruling(q, [[names[0], 'good', '정답'], [names[1], 'bad', '내가 고른 답']], one), false, '알겠어요');
+  busy = false; pending = p; reveal(q, '불발', h, ruling(q, [[names[0], 'good', '정답'], [names[1], 'bad', '내가 고른 답']], one), false, '다음');
 }
 // 판정을 틀림: 카드가 바스러지고, 잘못 본 쪽이 반격함
 const NO_HIT = {safe:'재감사로 반격 없음', saved:'평가충당금이 반격을 막음', block0:'방패지기가 반격을 막아 카드를 돌려받음'};
@@ -501,7 +501,7 @@ const stakeOf = () => { const o = S.open, c = o.at ? null : S.fight.hand[o.i]; r
 // 풀기 전에 요약노트를 엶. 카드로 싸우는 문제는 처음 한 번 위력이 줄어든다고 알리고, 저주와 사건 문제는 바로 엶
 function openNote(){
   const o = S.open, q = curQ(), go = () => window.open(noteUrl(q.s), '_blank', 'noopener'); if (o.at || o.note || o.half || S.fight.hand[o.i].curse) return go();
-  pop('개념 보기', `<p>${lines(`요약노트에서 이 문제의 개념을 읽고 와서 풀어요. 대신 이 카드의 위력이 원래의 ${pct(E.halfMul(S, o.h))}로 줄어요.`)}</p>`, '노트 열기', () => { o.note = 1; save(); $('stake').innerHTML = stakeOf(); go(); }, '그냥 풀기');
+  pop('개념 보기', `<p>${lines(`요약노트에서 이 문제의 개념을 확인. 대신 이 카드의 위력은 원래의 ${pct(E.halfMul(S, o.h))}로 감소.`)}</p>`, '노트 열기', () => { o.note = 1; save(); $('stake').innerHTML = stakeOf(); go(); }, '그냥 풀기');
 }
 function ask(){
   const o = S.open, q = curQ(), c = o.at ? null : S.fight.hand[o.i]; if (o.stage === 'spot') return spot();
@@ -537,8 +537,8 @@ const KEY_SAY = {'↑':'위', '↓':'아래', '→':'한 글자 지우기', x2:'
 // 누르는 순서를 단추 모양으로. 2ND 다음 단추는 둘째 기능 이름으로 보여 줌
 const caps = s => { let two = false; return s.split(' ').map(k => { const n = two ? ba.SEC[k] : k, c = two ? 'two' : k === '2ND' ? 'sec' : ''; two = k === '2ND'; return /^[\d.]+$/.test(k) && !c ? `<span class="cn">${k}</span>` : `<kbd class="${c}">${FACE2[n] || n}</kbd>`; }).join(' '); };
 const keysOf = q => CALC[q.id] ? `<h3>BA II Plus로 풀기</h3><ol class="caps">${CALC[q.id].map(s => `<li>${caps(s)}</li>`).join('')}</ol>` : '';
-const HOW = [['새 문제를 풀기 전', '2ND FV', '앞 문제의 값을 지워요. CF와 DATA 안에서는 아래 순서로 지워요.', '2ND CE/C'], ['채권 가격, 대출, 연금', '6 N 3 I/Y 4 PMT 100 FV CPT PV', '숫자를 먼저 누르고 단추를 눌러 넣어요. 구할 값은 CPT 다음에 눌러요.'], ['나간 돈은 음수', '1000 +/− PV', '답이 음수로 나와도 그대로 제출하세요. 크기만 봐요.'], ['NPV와 IRR', 'CF 500 +/− ENTER ↓ 300 ENTER ↓ ↓ 400 ENTER', '첫 금액이 CFo예요. F는 같은 금액이 이어지는 횟수라 한 번이면 넘어가요.', 'NPV 8 ENTER ↓ CPT', 'IRR CPT'], ['평균과 표준편차', '2ND 7 12 ENTER ↓ ↓ 8 ENTER', '값을 다 넣은 뒤 STAT에서 아래로 내려가며 읽어요. Sx가 표본표준편차예요.', '2ND 8 ↓ ↓ ↓'], ['셈은 누른 차례대로', '2 + 3 × 4 =', '14가 아니라 20이 나와요. 곱셈을 먼저 하려면 괄호를 쓰세요.']];
-const howTo = () => pop('BA II Plus 쓰는 법', `<div class="how">${HOW.map(([t, ...l]) => `<h3>${t}</h3>${l.map(s => /[가-힣]/.test(s) ? `<p>${esc(s)}</p>` : `<p class="caps">${caps(s)}</p>`).join('')}`).join('')}<h3>내 계산기를 쓸 때</h3><p>게임은 P/Y 1, 소수 4자리로 맞춰 뒀어요. P/Y가 12로 되어 있는 기기도 있으니 시험 전에 똑같이 바꿔 두세요.</p><p class="caps">${caps('2ND I/Y 1 ENTER')}</p><p class="caps">${caps('2ND . 4 ENTER')}</p></div>`);
+const HOW = [['새 문제를 풀기 전', '2ND FV', '앞 문제의 값 삭제. CF와 DATA 안에서는 아래 순서로 삭제.', '2ND CE/C'], ['채권 가격, 대출, 연금', '6 N 3 I/Y 4 PMT 100 FV CPT PV', '숫자를 먼저 누른 뒤 단추로 입력. 구할 값은 CPT 다음에 누름.'], ['나간 돈은 음수', '1000 +/− PV', '답이 음수로 나와도 그대로 제출. 크기만 채점함.'], ['NPV와 IRR', 'CF 500 +/− ENTER ↓ 300 ENTER ↓ ↓ 400 ENTER', '첫 금액이 CFo. F는 같은 금액이 이어지는 횟수이고, 한 번이면 건너뜀.', 'NPV 8 ENTER ↓ CPT', 'IRR CPT'], ['평균과 표준편차', '2ND 7 12 ENTER ↓ ↓ 8 ENTER', '값을 다 넣은 뒤 STAT에서 아래로 내려가며 확인. Sx가 표본표준편차.', '2ND 8 ↓ ↓ ↓'], ['셈은 누른 차례대로', '2 + 3 × 4 =', '14가 아니라 20이 나옴. 곱셈을 먼저 하려면 괄호 사용.']];
+const howTo = () => pop('BA II Plus 쓰는 법', `<div class="how">${HOW.map(([t, ...l]) => `<h3>${t}</h3>${l.map(s => /[가-힣]/.test(s) ? `<p>${esc(s)}</p>` : `<p class="caps">${caps(s)}</p>`).join('')}`).join('')}<h3>내 계산기를 쓸 때</h3><p>게임의 설정은 P/Y 1, 소수 4자리. P/Y가 12로 되어 있는 기기도 있으므로 시험 전에 같은 설정으로 변경.</p><p class="caps">${caps('2ND I/Y 1 ENTER')}</p><p class="caps">${caps('2ND . 4 ENTER')}</p></div>`);
 let padOpen = false; const plainNum = x => /^−?\d+(\.\d+)?$/.test(x);
 const keyCls = k => /^[\d.]$|^\+\/−$/.test(k) ? 'dg' : k === '2ND' ? 'sec' : k === '=' ? 'eq' : /^(N|I\/Y|PV|PMT|FV)$/.test(k) ? 'tv' : '';
 function pad(open = padOpen){
@@ -547,9 +547,9 @@ function pad(open = padOpen){
     <div id="keys"><div class="keys" role="group" aria-label="BA II Plus 자판">${KEYS.map(k => { const s = ba.SEC[k]; return `<button type="button" data-p="${k}" class="${keyCls(k)}" aria-label="${KEY_SAY[k] || k}${s ? `, 둘째 기능 ${s}` : ''}"><small>${s ? FACE2[s] || s : ''}</small><b>${FACE2[k] || k}</b></button>`; }).join('')}</div></div>
     <div class="pad-act"><button type="button" class="btn how-b" data-how aria-label="BA II Plus 쓰는 법">?</button><button type="button" class="btn" data-half>보기 보고 풀기${o.at || S.fight.hand[o.i].curse ? '' : `<small>위력 ${pct(E.halfMul(S, o.h))}</small>`}</button><button type="button" class="btn primary" data-submit>제출</button></div>`;
   const lcd = f.querySelector('.lcd'), was = lcd.dataset.say, x = Math.abs(+o.expr.replace('−', '-')), mark = ready && u === '%' && x > 0 && x < 1 ? `= ${roundTo(x * 100, dp + 2)}%` : '';      // 0.12를 %로 읽으면 얼마인지. %가 단위인 답은 모두 1 이상
-  const ask = `${dp ? `소수 ${DIGIT[dp]} 자리까지` : '답을 숫자로'} 적어요.${u ? ` 단위는 ${iya(u)}.` : ''}`, blank = !open && ba.idle, say = blank ? '눌러서 ' + ask : `${v.lab} ${v.text} ${mark || u}`.trim();
+  const ask = `${dp ? `소수 ${DIGIT[dp]} 자리까지` : '답을 숫자로'} 입력.${u ? ` 단위는 ${u}.` : ''}`, blank = !open && ba.idle, say = blank ? '눌러서 ' + ask : `${v.lab} ${v.text} ${mark || u}`.trim();
   lcd.innerHTML = `${blank ? `<span class="lcd-ask">${lines(say)}</span>` : `<span class="lcd-in"><span class="lcd-top"><span class="ind">${v.ind.map(t => `<i>${t}</i>`).join('')}</span><span class="to">${mark || (dp ? `소수 ${dp}자리` : '') + (u ? `${dp ? ', ' : '단위 '}${u}` : '')}</span></span><span class="lcd-main"><span class="lab">${esc(v.lab)}${v.eq ? ' =' : ''}</span><span class="num">${v.text}</span></span></span>`}${eu('u-next')}`; lcd.dataset.say = say;
-  lcd.classList.toggle('empty', blank); lcd.setAttribute('aria-expanded', open); lcd.setAttribute('aria-label', `답 칸. ${say}. ${blank ? '' : ask} 누르면 자판을 ${open ? '접어요' : '펴요'}.`); $('keys').hidden = !open; $('keys').classList.toggle('two', ba.second); if (was && was !== say) f.querySelector('.sr').textContent = say;
+  lcd.classList.toggle('empty', blank); lcd.setAttribute('aria-expanded', open); lcd.setAttribute('aria-label', `답 칸. ${say}. ${blank ? '' : ask} 누르면 자판을 ${open ? '접음' : '핌'}.`); $('keys').hidden = !open; $('keys').classList.toggle('two', ba.second); if (was && was !== say) f.querySelector('.sr').textContent = say;
   const go = f.querySelector('[data-submit]'); go.disabled = !ready && !sum; go.textContent = sum ? '계산' : '제출'; peek();
 }
 // 자판을 펼침. 표 아랫줄이 자판에 가려지면 머리글이 맨 위에 닿는 데까지만 글을 올려 줌
@@ -581,12 +581,12 @@ $('sheetBody').onclick = e => {
 const COND = /^\*(?:(?:only|even) )?(?:if|when)\b|^\*(?:in (?:every|both)|at any)\b/;      // 조건이나 때를 말하는 조각이 거짓인 문항
 function spot(){
   const q = curQ(), b = $('sheetBody'), was = quest(q) + given(q); clock(false); head(q, `거짓을 찾으면 치명타\u00a0${Math.round(E.critMul(S, S.open.h) * 100) / 100}배`, S.open.h);
-  b.innerHTML = `<div class="asked">${was}</div><p class="q">${lines('정답이에요. 이 문장에서 거짓인 부분은 어디일까요?')}</p><p class="spot-tip">${lines(`${q.seg.some(s => COND.test(s)) ? '주어는' : '주어와 조건은'} 맞는 말이에요. 나머지에서 찾아요.`)}</p><div class="segs" lang="en">${q.seg.map((s, i) => `<button type="button" class="seg" data-s="${i}">${en(s.replace('*', ''))}</button>`).join('')}</div>`;
+  b.innerHTML = `<div class="asked">${was}</div><p class="q">${lines('정답. 이 문장에서 거짓인 부분 고르기')}</p><p class="spot-tip">${lines(`${q.seg.some(s => COND.test(s)) ? '주어는' : '주어와 조건은'} 맞는 말. 나머지에서 선택.`)}</p><div class="segs" lang="en">${q.seg.map((s, i) => `<button type="button" class="seg" data-s="${i}">${en(s.replace('*', ''))}</button>`).join('')}</div>`;
   $('sheetFoot').hidden = true; if (b.scrollHeight > b.clientHeight + 1) b.firstElementChild.outerHTML = `<details class="asked"><summary>문제 다시 보기</summary>${was}</details>`;
   b.scrollTop = 0; $('sheetFoot').innerHTML = ''; peek(); $('sheetTitle').focus({preventScroll:true});
 }
 let pending = null;
-const more = q => q.more ? `<h3>함께 알아 두기</h3><p>${esc(knit(q.more))}</p>` : '';
+const more = q => q.more ? `<h3>참고</h3><p>${esc(knit(q.more))}</p>` : '';
 // 풀이 한 줄. "세후 이자: 10 × 6% = 0.6"에서 식이 남은 자리에 안 들어가면 식째로 아랫줄에서 시작함. 계산 문제는 마지막 줄이 답이라 굵게 씀
 const stepsOf = q => q.steps ? `<ol class="steps${q.kind === 'num' ? ' sum-up' : ''}">${q.steps.map(s => { const [, k, v] = /^(.+?: )(.{9,})$/.exec(s) || ['', '', s]; return `<li>${k ? `<span class="ln">${esc(k.trim())}</span> ` : ''}${v.split(/, (?=\D)/).map((x, i, l) => `<span class="ln">${esc(x)}${l[i + 1] ? ',' : ''}</span>`).join(' ')}</li>`; }).join('')}</ol>` : '';
 // CFA 요약노트로 가는 줄. l은 문항의 절(SECS의 열쇠) 목록. 하던 화면은 두고 새 창으로 엶
@@ -595,23 +595,23 @@ const noteTo = l => { const s = Object.keys(SECS).filter(k => l.includes(k)); re
 // 계산 문제의 틀린 보기: 어떻게 하면 나오는 값인지. 내가 낸 값이나 고른 보기와 같은 줄을 짚어 줌
 function slipsOf(q, res, chosen, expr){
   const mine = k => !res.ok && (chosen ? k === chosen : expr !== '' && sameNum(q, optNum(expr), optNum(q.o[k])));
-  return `<h3>자주 나오는 오답</h3><ul class="slips">${OPTS.filter(k => !isAns(q, k)).map(k => `<li${mine(k) ? ' class="mine"' : ''}><b lang="en">${en(q.o[k])}</b><span>${mine(k) ? `<small>${chosen ? '내가 고른 답' : '내가 낸 값'}</small>` : ''}<span>${esc(q.notes?.[k] || '')}</span></span></li>`).join('')}</ul>`;
+  return `<h3>오답 풀이</h3><ul class="slips">${OPTS.filter(k => !isAns(q, k)).map(k => `<li${mine(k) ? ' class="mine"' : ''}><b lang="en">${en(q.o[k])}</b><span>${mine(k) ? `<small>${chosen ? '내가 고른 답' : '내가 낸 값'}</small>` : ''}<span>${esc(q.notes?.[k] || '')}</span></span></li>`).join('')}</ul>`;
 }
 // 판정 문항의 해설. l은 [답, 색, 설명], ask는 하나만 남았을 때의 물음. 오답 노트에서도 씀
-const ruling = (q, l, ask) => `<p class="q full" lang="en">${en(q.full)}</p>${ask ? `<p class="ask">${ask}</p>` : ''}<div class="opts">${l.map(([t, c, s]) => `<div class="opt ${c}"><span>${eng(t)}<small>${s}</small></span></div>`).join('')}</div><div class="why even"><h3>왜 이것일까</h3><p>${esc(q.fix)}</p>${more(q)}${noteTo([q.s])}</div>`;
+const ruling = (q, l, ask) => `<p class="q full" lang="en">${en(q.full)}</p>${ask ? `<p class="ask">${ask}</p>` : ''}<div class="opts">${l.map(([t, c, s]) => `<div class="opt ${c}"><span>${eng(t)}<small>${s}</small></span></div>`).join('')}</div><div class="why even"><h3>해설</h3><p>${esc(q.fix)}</p>${more(q)}${noteTo([q.s])}</div>`;
 // 해설. 오답 노트에서도 씀
 function explain(q, {res = {ok:true}, chosen = null, order = OPTS, expr = '', plain} = {}){
   const list = stepsOf(q); let h = '';
-  if (res.tried !== undefined && !res.crit) h += `<p class="src">${lines('정답은 맞혔어요. 거짓인 부분은 아래 붉은 글자예요.')}</p>`;
-  if (q.kind === 'num') return h + `<p class="q">${res.ok && !plain ? '정답' : '정답은'} <span class="nb">${numText(q)}</span>${!res.ok && chosen === null ? ` <span class="false nb">${fmt(expr)}${q.unit || ''}</span>` : !res.ok && chosen ? ` <span class="false nb" lang="en">${en(q.o[chosen])}</span>` : ''}</p>${res.near ? `<p class="round-ok">${lines(`반올림 차이라 맞은 것으로 봤어요. 정확한 값은 ${numText(q)}`)}</p>` : ''}${res.unit ? `<p class="round-ok">${lines(`단위를 ${q.unit}로 바꿔서 채점했어요.`)}</p>` : ''}<div class="why"><h3>푸는 법</h3><p>${esc(knit(q.hint))}</p>${list}${keysOf(q)}${slipsOf(q, res, chosen, expr)}${more(q)}${noteTo([q.s])}</div><div class="again">${body(q, 1)}</div>`;
+  if (res.tried !== undefined && !res.crit) h += `<p class="src">${lines('정답은 맞음. 거짓인 부분은 아래 붉은 글자.')}</p>`;
+  if (q.kind === 'num') return h + `<p class="q">${res.ok && !plain ? '정답' : '정답은'} <span class="nb">${numText(q)}</span>${!res.ok && chosen === null ? ` <span class="false nb">${fmt(expr)}${q.unit || ''}</span>` : !res.ok && chosen ? ` <span class="false nb" lang="en">${en(q.o[chosen])}</span>` : ''}</p>${res.near ? `<p class="round-ok">${lines(`반올림 차이라 정답 처리. 정확한 값은 ${numText(q)}`)}</p>` : ''}${res.unit ? `<p class="round-ok">${lines(`단위를 ${q.unit}로 바꿔서 채점함.`)}</p>` : ''}<div class="why"><h3>풀이</h3><p>${esc(knit(q.hint))}</p>${list}${keysOf(q)}${slipsOf(q, res, chosen, expr)}${more(q)}${noteTo([q.s])}</div><div class="again">${body(q, 1)}</div>`;
   const ans = q.seg ? q.seg.map(s => s[0] === '*' ? `<span class="false">${en(s.slice(1))}</span>` : en(s)).join(' ') : en(q.o[q.a]);
-  return h + `<p class="q ans" lang="en">${ans}</p><div class="why"><h3>${q.seg ? '왜 거짓일까' : '왜 이것일까'}</h3><p>${esc(knit(q.fix))}</p>${list}${more(q)}${noteTo([q.s])}</div>
+  return h + `<p class="q ans" lang="en">${ans}</p><div class="why"><h3>${q.seg ? '틀린 부분' : '해설'}</h3><p>${esc(knit(q.fix))}</p>${list}${more(q)}${noteTo([q.s])}</div>
     <div class="again">${body(q, 1)}<div class="opts">${order.map((k, i) => `<div class="opt ${isAns(q, k) ? 'good' : k === chosen ? 'bad' : ''}"><span class="k">${ABC[i]}</span><span><span lang="en">${en(q.o[k])}</span>${isAns(q, k) ? '<small>정답</small>' : k === chosen ? '<small>내가 고른 답</small>' : ''}${q.notes?.[k] ? `<small class="n">${esc(knit(q.notes[k]))}</small>` : ''}</span></div>`).join('')}</div></div>`;
 }
 function result(res, chosen){
   clock(false); const o = S.open, q = curQ(), order = o.order, expr = o.expr; res.half = !!(res.half || o.note); res.safe = o.safe; res.sure = o.sure; res.fast = o.fast ?? +(spent() <= QUICK); let go, stake;
   if (o.at === 'event'){ S.open = null; const out = E.eventAnswer(S, q.id, res); pending = {event:1}; go = '확인'; stake = out; }
-  else { const c = {...S.fight.hand[o.i]}, card = held.get(S.fight.hand[o.i]), old = prog[q.id]?.last === 'wrong', ev = E.play(S, o.i, o.h, res); pending = {ev, c, res, h:o.h, old, card}; S.open = null; stake = res.ok ? (res.crit || res.sure && !c.curse ? '치명타' : res.half ? '위력 감소' : '발동') : '불발'; go = !res.ok ? '알겠어요' : c.curse ? '저주 풀기' : ev.some(x => x.t === 'hit') ? '때리기' : '카드 내기'; }
+  else { const c = {...S.fight.hand[o.i]}, card = held.get(S.fight.hand[o.i]), old = prog[q.id]?.last === 'wrong', ev = E.play(S, o.i, o.h, res); pending = {ev, c, res, h:o.h, old, card}; S.open = null; stake = res.ok ? (res.crit || res.sure && !c.curse ? '치명타' : res.half ? '위력 감소' : '발동') : '불발'; go = !res.ok ? '다음' : c.curse ? '저주 풀기' : ev.some(x => x.t === 'hit') ? '때리기' : '카드 내기'; }
   save(); reveal(q, stake, o.h, explain(q, {res, chosen, order, expr}), res.ok, go);
 }
 // 채점한 뒤의 종이: 해설과 도장, 아래에 단추 하나. 판정을 틀렸을 때도 씀

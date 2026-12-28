@@ -66,12 +66,12 @@ const skillPic = t => (SKILL_PIC.find(x => x[0].test(t)) || [0, 'e-atk'])[1];
 const heroDlg = {
   act(h){                                                                        // 싸우는 모습과 충전 칸, 고유 특성, 조합 특성
     const k = HEROES[h], need = G.open(h) ? G.kit(h).need : k.gauge;
-    lowPop('기술', `<div class="ha-pic"><img src="img/${artOf(h)}-act.webp" alt=""><h3>${k.act.name}</h3><span class="ha-pips" role="img" aria-label="충전 ${need}칸">${'<i></i>'.repeat(need)}</span></div><p class="ha-t">${pctTie(k.act.text)}<small>문제를 맞혀 ${need}칸을 채우면 쓸 수 있어요</small></p><p class="ha-t"><b>고유 특성</b>${pctTie(k.trait)}</p><ul>${duoHtml(h)}</ul>`);
+    lowPop('기술', `<div class="ha-pic"><img src="img/${artOf(h)}-act.webp" alt=""><h3>${k.act.name}</h3><span class="ha-pips" role="img" aria-label="충전 ${need}칸">${'<i></i>'.repeat(need)}</span></div><p class="ha-t">${pctTie(k.act.text)}<small>문제를 맞혀 ${need}칸을 채우면 쓸 수 있음</small></p><p class="ha-t"><b>고유 특성</b>${pctTie(k.trait)}</p><ul>${duoHtml(h)}</ul>`);
   },
   skill(h, at){                                                                  // 레벨마다 두 장 가운데 하나
     const H = M().heroes[h], k = HEROES[h], due = G.openSkill(h), i = at ?? (due >= 0 ? due : Math.max(0, SKILL_LV.filter(l => H.lv >= l).length - 1)), lock = H.lv < SKILL_LV[i];
     lowSet('스킬', `<div class="hk-way">${SKILL_LV.map((l, j) => { const shut = H.lv < l; return `<button type="button" class="hk-n${shut ? ' lock' : H.sk[j] ? ' got' : ''}${j === i ? ' on' : ''}" data-lv="${j}" aria-pressed="${j === i}" aria-label="${l}레벨 스킬${shut ? ', 잠김' : ''}"><span>${shut ? '' : l}</span><b>${l}레벨</b>${!shut && !H.sk[j] ? '<i class="dot"></i>' : ''}</button>`; }).join('')}</div>
-      <div class="hk-pair">${k.skills[i].map(s => { const on = H.sk[i] === s.id; return `<button type="button" class="hk-card${on ? ' on' : H.sk[i] ? ' no' : ''}" data-skill="${i}:${s.id}" aria-pressed="${on}" ${lock ? 'disabled' : ''}>${anyIcon(skillPic(s.text))}<b>${s.name}</b><span>${pctTie(s.text).replace(/에서 (?=\d)/g, '에서 <wbr>')}</span></button>`; }).join('')}</div><p class="hp-say">${lock ? `${SKILL_LV[i]}레벨에 열려요` : '판이 끝나면 언제든 바꿀 수 있어요'}</p>`).onclick = e => {
+      <div class="hk-pair">${k.skills[i].map(s => { const on = H.sk[i] === s.id; return `<button type="button" class="hk-card${on ? ' on' : H.sk[i] ? ' no' : ''}" data-skill="${i}:${s.id}" aria-pressed="${on}" ${lock ? 'disabled' : ''}>${anyIcon(skillPic(s.text))}<b>${s.name}</b><span>${pctTie(s.text).replace(/에서 (?=\d)/g, '에서 <wbr>')}</span></button>`; }).join('')}</div><p class="hp-say">${lock ? `${SKILL_LV[i]}레벨에 열림` : '판이 끝나면 언제든 바꿀 수 있음'}</p>`).onclick = e => {
       const d = e.target.closest('button')?.dataset; if (!d) return; if (d.lv){ sfx.card(); return heroDlg.skill(h, +d.lv); } if (!d.skill) return;
       const [j, id] = d.skill.split(':'); G.pickSkill(h, +j, id); sfx.stamp(); save(); hub(); heroDlg.skill(h, +j); $('popB').querySelector('.hk-card.on')?.classList.add('new');
     };
@@ -85,7 +85,7 @@ const heroDlg = {
   },
   up(h){                                                                         // 지금 등급에서 다음 등급으로
     const H = M().heroes[h], k = HEROES[h], pr = G.promoteInfo(h), pic = g => `<span class="hu-pic"><span class="cell r${g}">${face(h)}</span>${gemPic(g)}<b>${GRADE[g]}</b></span>`;
-    if (!pr) return lowPop('승급', `<div class="hu-way">${pic(H.g)}</div><p class="hu-t">최고 등급이에요</p>`);
+    if (!pr) return lowPop('승급', `<div class="hu-way">${pic(H.g)}</div><p class="hu-t">최고 등급</p>`);
     const need = (icon, v, goal, name) => `<li class="${v >= goal ? 'ok' : ''}"><span class="hu-cup" style="--k:${Math.min(1, v / goal)}">${anyIcon(icon)}</span><b>${v} / ${goal}</b><small>${name}</small></li>`;
     lowPop('승급', `<div class="hu-way">${pic(H.g)}${eu('u-next')}${pic(H.g + 1)}</div><p class="hu-t">${HGRADE_TEXT[H.g + 1]}</p><ul class="hu-need">${need('i-grow', H.lv, pr.lv, '레벨')}${need('m-star', H.spec.length, pr.sp, '특기 문제')}${need('m-ink', M().ink, pr.ink, '잉크')}</ul><p class="hp-say">특기 문제: ${k.spText}</p><button type="button" class="btn gold full" data-promote ${pr.ok ? '' : 'disabled'}>승급하기</button>`).onclick = e => {
       if (!e.target.closest('[data-promote]') || !G.promote(h)) return; sfx.win(); save(); hub();
@@ -140,13 +140,13 @@ function gearSpec(it, h){
 }
 // 할 수 있는 일 넷. to는 명세의 큰 칸, done(새 장비)은 끝난 뒤 다시 그리기, back은 팔기를 그만두었을 때 돌아갈 곳
 function gearAct(it, a, to, done, back){
-  if (a === 'fuse' && !ripe(it)){ const b = to.closest('.gs').querySelector('[data-g=fuse]'); sfx.no(); b.classList.remove('gs-nope'); void b.offsetWidth; b.classList.add('gs-nope'); return $('pop').open ? 0 : toast('등급까지 같은 장비 3개가 필요해요'); }
+  if (a === 'fuse' && !ripe(it)){ const b = to.closest('.gs').querySelector('[data-g=fuse]'); sfx.no(); b.classList.remove('gs-nope'); void b.offsetWidth; b.classList.add('gs-nope'); return $('pop').open ? 0 : toast('등급까지 같은 장비 3개가 필요함'); }
   if (a === 'fuse') return gather(it, to, () => { const n = G.fuse(it.u); sfx.win(); save(); done(n); });
   if (a === 'sell'){ const go = () => { const ink = G.sell(it.u); sfx.stamp(); save(); done(); toast(`잉크 ${ink} 획득`); }; return it.g ? sellAsk(it, go, back) : go(); }
   a === 'off' ? G.unequip(G.wornBy(it.u), G.isW(it.k) ? 'w' : 'a') : G.equip(a.slice(3), it.u); sfx.stamp(); save(); done();
 }
 function sellAsk(it, yes, back){
-  pop('장비 팔기', `<div class="big-i r${it.g}">${gi(it.k)}</div><p>${GRADE[it.g]} ${eul(G.gearName(it))} 팔까요?<br>팔면 되돌릴 수 없어요.</p>`, `팔기, 잉크 ${G.SELL[it.g]}`, yes, '그만두기'); $('popF').querySelector('[data-ok]').classList.replace('primary', 'red');
+  pop('장비 팔기', `<div class="big-i r${it.g}">${gi(it.k)}</div><p>${GRADE[it.g]} ${eul(G.gearName(it))} 팔까요?<br>팔면 되돌릴 수 없음.</p>`, `팔기, 잉크 ${G.SELL[it.g]}`, yes, '그만두기'); $('popF').querySelector('[data-ok]').classList.replace('primary', 'red');
   if (back) $('popF').querySelector('[data-no]').addEventListener('click', () => setTimeout(back));
 }
 // 합성 연출 0.4초: 같은 장비 셋이 큰 칸으로 모임
@@ -166,7 +166,7 @@ function gearDlg(it, h){
 }
 function pickGear(h, s, u = M().heroes[h][s]){
   const list = () => M().inv.filter(x => s === 'w' ? x.k === 'w-' + h : !G.isW(x.k)).sort((a, b) => (b.u === M().heroes[h][s]) - (a.u === M().heroes[h][s]) || b.g - a.g || (a.k < b.k ? -1 : 1)), title = s === 'w' ? '무기 고르기' : '장신구 고르기';
-  u ??= list()[0]?.u; if (!u) return lowPop(title, `<div class="hp-none"><span class="cell x">${gi(s === 'w' ? 'w-' + h : 'a-badge')}</span><p>아직 없어요. 정예, 우두머리, 서류함에서 얻어요.</p></div>`);
+  u ??= list()[0]?.u; if (!u) return lowPop(title, `<div class="hp-none"><span class="cell x">${gi(s === 'w' ? 'w-' + h : 'a-badge')}</span><p>아직 없음. 정예, 우두머리, 서류함에서 얻음.</p></div>`);
   const b = lowPop(title, '<div class="hp"></div>'), draw = () => { const l = list(), top = b.querySelector('.hp-cells')?.scrollTop || 0; b.firstChild.innerHTML = `<div class="hp-cells">${l.map(x => gearCell(x, x.u === u)).join('')}${'<span class="cell x"></span>'.repeat(Math.ceil(l.length / 4) * 4 - l.length)}</div><div class="gs">${gearSpec(G.find(u), h)}</div>`; b.querySelector('.hp-cells').scrollTop = top; };
   draw(); holdFocus(b); b.onclick = e => {
     const d = e.target.closest('button')?.dataset; if (!d) return; if (d.gear){ u = +d.gear; const it = G.find(u); if (it.n){ it.n = 0; save(); } sfx.card(); draw(); return holdFocus(b); }
@@ -178,8 +178,8 @@ function pickGear(h, s, u = M().heroes[h][s]){
 let bagTab = 'gear', bagSel = null, supSel = null;
 const bagList = () => M().inv.slice().sort((a, b) => b.g - a.g || (a.k < b.k ? -1 : 1)), supList = () => Object.keys(SUPPLY).filter(k => M().supply[k] > 0);
 const bagSpec = () => {
-  if (bagTab === 'gear'){ const it = G.find(bagSel); return it ? gearSpec(it).replace(/(<\/?)h3/g, '$1h2') : '<p class="bx-none">전투에서 이기거나 서류함을 열면 장비를 얻을 수 있어요</p>'; }
-  const c = SUPPLY[supSel]; return c ? `<div class="gs-top"><span class="cell r${c.g} gs-pic">${gi('c-' + supSel)}</span><div><h2>${c.name}</h2><p class="gs-g">${gemPic(c.g)}${GRADE[c.g]}<span>${M().supply[supSel]}개</span></p></div><div class="gs-t"><p>${c.text}</p></div></div><p class="bx-none">올라갈 때 ${G.squad(M().party).slots}개까지 자동으로 챙겨요</p>` : '<p class="bx-none">남은 소모품이 없어요</p>';
+  if (bagTab === 'gear'){ const it = G.find(bagSel); return it ? gearSpec(it).replace(/(<\/?)h3/g, '$1h2') : '<p class="bx-none">전투에서 이기거나 서류함을 열면 장비를 얻을 수 있음</p>'; }
+  const c = SUPPLY[supSel]; return c ? `<div class="gs-top"><span class="cell r${c.g} gs-pic">${gi('c-' + supSel)}</span><div><h2>${c.name}</h2><p class="gs-g">${gemPic(c.g)}${GRADE[c.g]}<span>${M().supply[supSel]}개</span></p></div><div class="gs-t"><p>${c.text}</p></div></div><p class="bx-none">올라갈 때 ${G.squad(M().party).slots}개까지 자동으로 챙김</p>` : '<p class="bx-none">남은 소모품 없음</p>';
 };
 function vBag(){
   const l = bagList(), s = supList(), old = document.querySelector('.bx-grid'), top = old?.dataset.of === bagTab ? old.scrollTop : 0;

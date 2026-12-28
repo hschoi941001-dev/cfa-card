@@ -114,7 +114,7 @@ function greet(){
   // 조건이 없는 새 동료(청소부, 조리장)는 끝난 판이 하나라도 있으면. 한 번에 셋까지만 이어 보여 주고 나머지는 다음 판이 끝나거나 날이 바뀐 뒤에
   const j = Object.keys(HEROES).filter(h => STORY['join_' + h] && !has('join_' + h) && (HEROES[h].need ? G.open(h) : M().st.runs > (S ? 1 : 0))).sort((a, b) => !!HEROES[a].need - !!HEROES[b].need);
   const at = `joined${M().st.runs}-${M().days}`; if (j.length && !has(at)){ M().seenStory.push(at); return joinTell(j.slice(0, 3)); }
-  if (news.length){ const l = news; news = []; pop(`새 특성 ${l.length}개`, `${l.length > 3 ? `<ul class="t-new">${l.map(t => `<li><span class="cell">${traitPic(t)}</span><b>${TRAITS[t].name}</b></li>`).join('')}</ul>` : `<ul class="rows">${l.map(traitLine).join('')}</ul>`}<p class="hint">동료 화면의 선택 특성에서 달 수 있어요.</p>`); }
+  if (news.length){ const l = news; news = []; pop(`새 특성 ${l.length}개`, `${l.length > 3 ? `<ul class="t-new">${l.map(t => `<li><span class="cell">${traitPic(t)}</span><b>${TRAITS[t].name}</b></li>`).join('')}</ul>` : `<ul class="rows">${l.map(traitLine).join('')}</ul>`}<p class="hint">동료 화면의 선택 특성에서 달 수 있음.</p>`); }
 }
 // 아직 합류 장면을 못 본 동료(조건이 없는 청소부와 조리장)를 먼저 데려가면 그 장면부터 보여 줌
 const meetFirst = (h, then) => once('join_' + h, then);
@@ -125,22 +125,22 @@ function joinTell(l){
 // 새 소식: 1.0을 하던 사람이 2.0을 처음 열 때 한 번. 옛 메뉴가 방의 어느 물건으로 옮겨 갔는지도 함께
 function newsDlg(){
   const n = SUBJ().reduce((a, c) => a + G.ids[c.id].length, 0), at = [['lift','승강기','층과 난이도'],['board','게시판','의뢰, 목표, 업적'],['shelf','서재','단원, 오답, 이야기'],['cabinet','보관함','장비와 소모품']];
-  pop('새로 생긴 것', `<ul class="nw">${[['12', '열두 층', '과목마다 층이 생겼어요'], ['10', '열 과목', `모두 ${n}문항이에요`]].map(([k, b, t]) => `<li><b>${k}</b><span>${b}<small>${t}</small></span></li>`).join('')}</ul><p class="nw-say">사무실도 바뀌었어요. 물건을 누르면 그 자리로 가요.</p><ul class="tour">${at.map(([k, n, t]) => `<li><img src="ui/h-${k}.webp" alt=""><b>${n}</b><small>${t}</small></li>`).join('')}</ul>`, '둘러보기');
+  pop('새로 생긴 것', `<ul class="nw">${[['12', '열두 층', '과목마다 층이 생겼음'], ['10', '열 과목', `모두 ${n}문항`]].map(([k, b, t]) => `<li><b>${k}</b><span>${b}<small>${t}</small></span></li>`).join('')}</ul><p class="nw-say">사무실도 바뀌었음. 물건을 누르면 그 자리로 이동.</p><ul class="tour">${at.map(([k, n, t]) => `<li><img src="ui/h-${k}.webp" alt=""><b>${n}</b><small>${t}</small></li>`).join('')}</ul>`, '둘러보기');
   $('pop').addEventListener('close', toHub, {once:true});
 }
 function toHub(){ if (!$('hub').hidden) hub(); }   // 안내 창이 닫힌 뒤. 그 사이 판이 시작됐으면 그대로 둠
 const leave = () => { if (tab === 'bag') M().inv.forEach(x => x.n = 0); };
 $('hubTop').onclick = e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if ('exam' in d) return examDlg(); sfx.card(); if (d.sub){ sub = d.sub; return hub('log'); } heroSel = null; leave(); hub(d.tab); };
 
-async function exportUI(){ const code = await packCode({v:1, meta:M(), prog, run:S}); const b = pop('기록 코드', `<p>아래 코드를 복사해서 다른 기기의 코드 넣기 칸에 붙여 넣으세요.</p><textarea readonly rows="6" aria-label="기록 코드">${code}</textarea>`, '복사', async () => { try { await navigator.clipboard.writeText(code); toast('복사했어요'); } catch(e){ toast('복사가 막혀 있어요. 글자를 길게 눌러 직접 복사하세요'); exportUI(); } }, '닫기'); b.querySelector('textarea').onclick = e => e.target.select(); }
-function importUI(){ const b = pop('기록 가져오기', '<p>이 기기의 기록이 코드에 담긴 기록으로 바뀌어요.</p><textarea rows="6" aria-label="기록 코드" placeholder="CF1로 시작하는 코드"></textarea><p class="err" role="alert"></p><div class="acts"><button type="button" class="btn primary" data-load>가져오기</button></div>', '닫기');
-  b.onclick = async e => { if (!e.target.closest('[data-load]')) return; const bad = () => b.querySelector('.err').textContent = '코드가 잘렸거나 다른 글자가 섞였어요. 전체를 다시 복사해 주세요.';
-    const code = b.querySelector('textarea').value; if (!code.trim()) return b.querySelector('.err').textContent = '다른 기기에서 만든 코드를 붙여 넣어 주세요.';
+async function exportUI(){ const code = await packCode({v:1, meta:M(), prog, run:S}); const b = pop('기록 코드', `<p>아래 코드를 복사해서 다른 기기의 코드 넣기 칸에 붙여 넣기.</p><textarea readonly rows="6" aria-label="기록 코드">${code}</textarea>`, '복사', async () => { try { await navigator.clipboard.writeText(code); toast('복사 완료'); } catch(e){ toast('복사가 막혀 있음. 글자를 길게 눌러 직접 복사'); exportUI(); } }, '닫기'); b.querySelector('textarea').onclick = e => e.target.select(); }
+function importUI(){ const b = pop('기록 가져오기', '<p>이 기기의 기록이 코드에 담긴 기록으로 바뀜.</p><textarea rows="6" aria-label="기록 코드" placeholder="CF1로 시작하는 코드"></textarea><p class="err" role="alert"></p><div class="acts"><button type="button" class="btn primary" data-load>가져오기</button></div>', '닫기');
+  b.onclick = async e => { if (!e.target.closest('[data-load]')) return; const bad = () => b.querySelector('.err').textContent = '코드가 잘렸거나 다른 글자가 섞였음. 전체를 다시 복사.';
+    const code = b.querySelector('textarea').value; if (!code.trim()) return b.querySelector('.err').textContent = '다른 기기에서 만든 코드를 붙여 넣기.';
     let o; try { o = await unpackCode(code); } catch(x){ return bad(); }
     // 가져온 기록으로 사무실을 한 번 그려 본 뒤에만 저장함. 그리지 못하면 있던 기록으로 되돌림
     const old = JSON.stringify([M(), prog, S, store.get('pick', null)]), left = kept, back = $('title').hidden ? hub : title, put = (m, p, s, k) => { prog = Object.fromEntries(Object.entries(p).filter(([, v]) => isObj(v) && Number.isFinite(v.right) && Number.isFinite(v.wrong))); boot(m); S = s ? E.fixRun(s) : null; heroSel = null; store.set('pick', k); firstPick(); };
     try { kept = null; put(o.meta, o.prog, o.run, null); for (const t of ['stage', 'hero', 'bag', 'log', 'room']) hub(t); } catch(x){ kept = left; news = []; put(...JSON.parse(old)); save(); back(); return bad(); }
-    save(); $('pop').close(); toast('기록을 가져왔어요'); hub('room'); }; }
+    save(); $('pop').close(); toast('기록을 가져왔음'); hub('room'); }; }
 $('hubMain').onclick = e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset, redo = () => { save(); hub(); };
   if (d.man) return chat(d.man, b); if (d.tab){ sfx.card(); heroSel = null; return hub(d.tab); } if (d.fix) return fixDlg(d.fix); if (d.goals){ sub = 'daily'; logCh = +d.goals; sfx.card(); return hub('log'); } if (d.steps) return stepDlg(+d.steps);
@@ -160,7 +160,7 @@ $('hubMain').onclick = e => {
 
 /* 새 버전. BUILD는 이 화면이 몇 번째 판인지(sw.py가 sw.js와 함께 고침). 저장된 판 번호는 서비스 워커가 만든 저장소 이름 cfacard-N.
    같은 주소를 쓰는 다른 게임의 저장소는 이름이 달라 건드리지 않음. 새 판이 자리를 잡으면 처음 화면과 사무실에서는 한 번 다시 열고, 판 안에서는 알림만 띄웠다가 사무실로 나올 때 다시 엶 */
-const APP = '2.0', BUILD = 3, SW = navigator.serviceWorker, tabMem = {get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); return true; } catch(e){ return false; } }};
+const APP = '3.1', BUILD = 4, SW = navigator.serviceWorker, tabMem = {get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); return true; } catch(e){ return false; } }};
 let stale = 0, asked = Date.now();
 const savedNo = async () => { try { return Math.min(...(await caches.keys()).map(k => +(/^cfacard-(\d+)$/.exec(k) || [])[1]).filter(Boolean)); } catch(e){ return 0; } };
 async function askNo(){ const n = await savedNo(); if ($('verNo')) $('verNo').textContent = n > 0 && n < Infinity ? n : '없음'; }
@@ -168,15 +168,15 @@ const idle = () => (!$('title').hidden || !$('hub').hidden) && $('story').hidden
 // 이 판 때문에 다시 열었다는 것을 적어 둘 수 없으면 끝없이 다시 열릴 수 있어 그대로 둠
 function reopen(t){ if (!tabMem.set('cfNew', stale)){ stale = 0; return false; } tabMem.set('cfBack', JSON.stringify([t, sub])); save(); location.reload(); return true; }
 async function newRuled(){
-  const n = await savedNo(); if ($('verNo')){ askNo(); if (n === BUILD) $('verMsg').textContent = '최신 버전이에요.'; }
+  const n = await savedNo(); if ($('verNo')){ askNo(); if (n === BUILD) $('verMsg').textContent = '최신 버전.'; }
   if (!(n > BUILD && n < Infinity) || tabMem.get('cfNew') === String(n)) return;      // 이 화면이 이미 새 판이거나, 이 판 때문에 한 번 다시 연 뒤
-  stale = n; if (!idle() || !reopen($('title').hidden ? tab : '')) toast('새 버전이 있어요');
+  stale = n; if (!idle() || !reopen($('title').hidden ? tab : '')) toast('새 버전이 있음');
 }
 // 새 판이 있는지 물어봄. null 저장된 판 없음, off 연결 끊김, new 받는 중, same 최신
 async function lookNew(){ asked = Date.now(); try { const r = await SW?.getRegistration(); if (!r) return null; await r.update(); return r.installing || r.waiting ? 'new' : 'same'; } catch(e){ return 'off'; } }
 async function checkNew(b){
-  const say = t => { if ($('verMsg')) $('verMsg').textContent = t; }; b.disabled = true; say('확인하는 중이에요.'); const r = await lookNew(); b.disabled = false; askNo();
-  say(r === null ? '이 브라우저에는 저장된 버전이 없어요. 열 때마다 새로 받아요.' : r === 'off' ? '연결이 끊겨 확인하지 못했어요. 잠시 뒤에 다시 눌러 주세요.' : r === 'new' ? '새 버전을 받고 있어요. 다 받으면 자동으로 바뀌어요.' : '최신 버전이에요.');
+  const say = t => { if ($('verMsg')) $('verMsg').textContent = t; }; b.disabled = true; say('확인하는 중.'); const r = await lookNew(); b.disabled = false; askNo();
+  say(r === null ? '이 브라우저에는 저장된 버전이 없음. 열 때마다 새로 받음.' : r === 'off' ? '연결이 끊겨 확인하지 못했음. 잠시 뒤에 다시 시도.' : r === 'new' ? '새 버전을 받고 있음. 다 받으면 자동으로 바뀜.' : '최신 버전.');
 }
 if (SW){
   // 창이 열려 있어 미뤘다면 그 창을 닫을 때 바로 다시 엶
@@ -189,6 +189,6 @@ if (SW){
 }
 
 firstPick();
-const back = JSON.parse(tabMem.get('cfBack') || 'null'); tabMem.set('cfBack', null); if (back){ sub = back[1]; toast('새 버전으로 바꿨어요'); }
+const back = JSON.parse(tabMem.get('cfBack') || 'null'); tabMem.set('cfBack', null); if (back){ sub = back[1]; toast('새 버전으로 바꿨음'); }
 S && S.open ? route() : back?.[0] ? hub(back[0]) : title();
 icoWarm();

@@ -19,12 +19,12 @@ function rnMoved(el){
 }
 function runBtn(a){
   if (a === 'home'){ save(); hub('room'); return true; } if (a === 'deck'){ deckDlg(`카드 ${S.deck.length}장`); return true; }
-  if (a === 'goals'){ pop('이번 판 목표', `${rnGoals()}<p class="rn-note">${rnG('u-bag')}셋 다 채우면 장비 1개를 더 받아요</p>`); return true; }
+  if (a === 'goals'){ pop('이번 판 목표', `${rnGoals()}<p class="rn-note">${rnG('u-bag')}셋 다 채우면 장비 1개를 더 받음</p>`); return true; }
   if (a === 'relics'){ relicPop(); return true; }
 }
 /* 카드 묶음 창: 한 줄에 석 장. 누르면 커지면서 효과를 글로 보여 주고, 고르는 창이면 거기서 확정. view: 확대해서 보일 때의 카드(다듬은 뒤의 모습) */
 function deckDlg(title, act, filter = () => true, view = c => c){
-  const l = S.deck.map((c, i) => ({c, i})).filter(x => filter(x.c)); if (!l.length) return pop(title, '<p class="rn-none">고를 카드가 없어요.</p>');
+  const l = S.deck.map((c, i) => ({c, i})).filter(x => filter(x.c)); if (!l.length) return pop(title, '<p class="rn-none">고를 카드 없음.</p>');
   const b = pop(title, `<div class="rn-pile">${l.map((x, k) => `<button type="button" class="${slipCls(x.c)}" data-see="${k}" aria-label="${slipSay(x.c)}">${slipIn(x.c)}</button>`).join('')}</div><div class="rn-see" hidden></div>`), pile = b.querySelector('.rn-pile'), see = b.querySelector('.rn-see'); let y = 0;
   const flip = on => { if (on) y = b.scrollTop; pile.hidden = on; see.hidden = !on; $('popF').hidden = on; b.scrollTop = on ? 0 : y; };
   b.onclick = e => {
@@ -42,7 +42,7 @@ const rnGoals = () => `<ul class="rn-goals">${E.goalView(S).map(g => `<li class=
 /* 지도: 어두운 층 위에 펼친 양피지. 아래에서 위로 8칸, 맨 위가 우두머리 */
 function map(){
   show('map'); const el = $('map'); el.style.setProperty('--bg', `url(img/${STAGES[S.stage].bg}.webp)`);
-  el.innerHTML = `${rnTop()}<div class="rn-chart"></div><p class="rn-hint" id="mapHint">${S.pos ? '갈 곳을 고르세요.' : '아래에서 위로 올라가요. 첫 칸을 고르세요.'}</p>`; rnChart(); rnMoved(el); paintSound();
+  el.innerHTML = `${rnTop()}<div class="rn-chart"></div><p class="rn-hint" id="mapHint">${S.pos ? '갈 곳 선택.' : '아래에서 위로 올라감. 첫 칸 선택.'}</p>`; rnChart(); rnMoved(el); paintSound();
 }
 // a에서 b까지의 발자국. 왼발과 오른발을 번갈아 찍고, 길은 bend만큼 휨
 function rnFeet(a, b, bend){
@@ -91,7 +91,7 @@ $('map').onclick = e => {
 /* 방 공통. rn은 S.offer(사건은 S.event)가 바뀌면 새로 시작 */
 const rnGem = (g, kind) => `<span class="rn-gem r${g}">${GRADE[g]}${kind ? ' ' + kind : ''}</span>`;
 const rnGear = u => { const it = G.find(u); return it && {pic:`<span class="cell r${it.g}">${gi(it.k)}</span>`, name:G.gearName(it), g:it.g, kind:'장비', text:G.gearText(it).join(', ')}; };
-const rnUp = h => G.openSkill(h) >= 0 ? '새 스킬을 고를 수 있어요. 판이 끝나면 동료 화면에서 선택하세요.' : G.freeTrait(h) >= 0 ? '선택 특성 칸이 비어 있어요. 판이 끝나면 동료 화면에서 선택하세요.' : sagaNew(h) ? '새 사연이 열렸어요. 판이 끝나면 동료 화면에서 볼 수 있어요.' : '최대 체력 1, 위력 2% 증가';
+const rnUp = h => G.openSkill(h) >= 0 ? '새 스킬을 고를 수 있음. 판이 끝나면 동료 화면에서 선택.' : G.freeTrait(h) >= 0 ? '선택 특성 칸이 비어 있음. 판이 끝나면 동료 화면에서 선택.' : sagaNew(h) ? '새 사연이 열렸음. 판이 끝나면 동료 화면에서 볼 수 있음.' : '최대 체력 1, 위력 2% 증가';
 const rnRooms = {reward:rnReward, chest:rnChest, shop:rnShop, rest:rnRest, event:rnEvent};
 function room(){
   const p = S.phase, key = p === 'event' ? S.event : S.offer, el = $('room'); if (rn.key !== key || rn.p !== p) rn = {key, p, i:0};
@@ -120,7 +120,7 @@ function rnReward(){
 }
 function rnLow(o){
   const step = rnStep(o); $('room').dataset.step = step;
-  if (step === 'loot'){ const x = rn.loot[rn.i], n = rn.loot.length; return `<button type="button" class="rn-ticket" data-next aria-label="${x.name}. ${esc(x.text)}. 다음"><span class="sheet-p"><span class="rn-pic">${x.pic}</span><strong>${x.name}</strong>${x.g === undefined ? '' : rnGem(x.g, x.kind)}${x.ink ? `<em>${gi('m-ink')}${x.ink}</em>` : ''}<span class="t">${x.html || x.text}</span>${x.kind === '장비' ? '<small>판이 끝나면 동료에게 끼울 수 있어요</small>' : ''}<span class="btn gold rn-take">${x.g === undefined && !x.html ? '확인' : '챙기기'}</span></span></button>${n > 1 ? `<span class="rn-dots" aria-hidden="true">${rn.loot.map((_, i) => `<i class="${i === rn.i ? 'on' : i < rn.i ? 'old' : ''}"></i>`).join('')}</span>` : ''}`; }
+  if (step === 'loot'){ const x = rn.loot[rn.i], n = rn.loot.length; return `<button type="button" class="rn-ticket" data-next aria-label="${x.name}. ${esc(x.text)}. 다음"><span class="sheet-p"><span class="rn-pic">${x.pic}</span><strong>${x.name}</strong>${x.g === undefined ? '' : rnGem(x.g, x.kind)}${x.ink ? `<em>${gi('m-ink')}${x.ink}</em>` : ''}<span class="t">${x.html || x.text}</span>${x.kind === '장비' ? '<small>판이 끝나면 동료에게 끼울 수 있음</small>' : ''}<span class="btn gold rn-take">${x.g === undefined && !x.html ? '확인' : '챙기기'}</span></span></button>${n > 1 ? `<span class="rn-dots" aria-hidden="true">${rn.loot.map((_, i) => `<i class="${i === rn.i ? 'on' : i < rn.i ? 'old' : ''}"></i>`).join('')}</span>` : ''}`; }
   if (step === 'relic') return rnStands(o.relics);
   if (step === 'card'){ const was = rn.dealt; rn.dealt = 1; return `<div class="rn-cards${was ? ' still' : ''}" style="--n:${o.cards.length}">${o.cards.map((c, i) => `<button type="button" class="rn-card r${CARDS[c].g}" data-peek="${c}" style="--i:${i}" aria-label="${slipSay({c})}"><span class="rn-flip"><span class="rn-back"></span><span class="${slipCls({c})}">${slipIn({c})}</span></span></button>`).join('')}</div><button type="button" class="btn rn-skip" data-skipcard>${gi('m-coin')}대신 잔돈 15 받기</button>`; }
   return rnGo;
@@ -128,7 +128,7 @@ function rnLow(o){
 // 받침대에 놓인 유물. 누르면 떠오르고 아래에 효과와 가져가기
 function rnStands(l){
   const r = rn.r; return `<div class="rn-stands">${l.map(k => `<button type="button" class="rn-stand r${RELICS[k].g}${r && r !== k ? ' dim' : ''}" data-peek="${k}" aria-pressed="${r === k}" aria-label="${RELICS[k].name}, ${GRADE[RELICS[k].g]}">${gi('r-' + k)}<i></i><span class="tag">${RELICS[k].name}</span></button>`).join('')}</div>
-    <div class="rn-tell" aria-live="polite">${r ? `<p>${RELICS[r].text}</p>${rnGem(RELICS[r].g)}` : '<p>유물은 하나만 가져갈 수 있어요</p>'}</div><button type="button" class="btn gold rn-wide" ${r ? `data-relic="${r}"` : 'disabled'}>가져가기</button>`;
+    <div class="rn-tell" aria-live="polite">${r ? `<p>${RELICS[r].text}</p>${rnGem(RELICS[r].g)}` : '<p>유물은 하나만 가져갈 수 있음</p>'}</div><button type="button" class="btn gold rn-wide" ${r ? `data-relic="${r}"` : 'disabled'}>가져가기</button>`;
 }
 // 고른 카드를 크게
 function rnPeek(c){
@@ -154,8 +154,8 @@ function rnShop(){
 function rnSale(){
   const o = S.offer, k = rn.pick, out = '<button type="button" class="btn" data-leave>지도로</button>', box = (name, g, text, n, act, why) => `<h2>${name}</h2>${g === null ? '' : rnGem(g)}<p>${text}</p><div class="rn-two">${out}<button type="button" class="btn gold" ${act} ${why ? 'disabled' : ''}>${why || `${gi('m-coin')}${n} 사기`}</button></div>`, poor = n => S.coin < n && `잔돈 ${n - S.coin} 부족`;
   if (k === undefined) return `<p class="rn-line">주인이 주판을 튕기며 값을 부른다.</p><div class="rn-two">${out}</div>`;
-  if (k === 'heal') return box('국 한 그릇', null, `체력 ${Math.min(18, S.maxhp - S.hp)} 회복`, o.heal, 'data-sv="heal"', poor(o.heal) || S.hp >= S.maxhp && '체력이 가득해요');
-  if (k === 'cut') return box('문서 파쇄기', null, '카드 1장 제거', o.cut, 'data-sv="cut"', poor(o.cut) || S.deck.length <= 5 && '카드가 5장뿐이에요');
+  if (k === 'heal') return box('국 한 그릇', null, `체력 ${Math.min(18, S.maxhp - S.hp)} 회복`, o.heal, 'data-sv="heal"', poor(o.heal) || S.hp >= S.maxhp && '체력이 가득함');
+  if (k === 'cut') return box('문서 파쇄기', null, '카드 1장 제거', o.cut, 'data-sv="cut"', poor(o.cut) || S.deck.length <= 5 && '카드가 5장뿐임');
   const x = o.l[k], d = (x.k === 'card' ? CARDS : x.k === 'relic' ? RELICS : SUPPLY)[x.v]; return box(d.name, d.g, x.k === 'card' ? effLong({c:x.v}) : d.text, x.p, `data-buy="${k}"`, poor(x.p));
 }
 
@@ -200,7 +200,7 @@ $('room').onclick = e => {
   if (d.relic){ const el = rnIn('.rn-stand[aria-pressed=true] .gi'), last = S.phase === 'chest'; if (last){ E.takeRelic(S, d.relic); o.relics = null; E.leave(S); } else E.reward(S, 'relic', d.relic); save(); sfx.stamp(); return rnFly(el, '.rn-rel', () => route()); }
   if (d.card || 'skipcard' in d){ const el = d.card && rnIn('.rn-big .slip'); E.reward(S, d.card ? 'card' : 'skip', d.card); sfx.stamp(); if (!o.relics?.length) E.leave(S); save(); return rnFly(el, '.rn-deck', () => route()); }
   if (d.pick){ rn.pick = d.pick; sfx.card(); $('room').querySelectorAll('[data-pick]').forEach(x => x.setAttribute('aria-pressed', x === b)); rnIn('.rn-desk').innerHTML = rnSale(); return; }
-  if (d.buy){ const g = rnIn('[aria-pressed=true]>:first-child'), k = o.l[d.buy].k; if (!E.buy(S, +d.buy)) return toast('소모품 칸이 가득 찼어요'); sfx.stamp(); delete rn.pick; save(); return rnFly(g, k === 'card' ? '.rn-deck' : '.rn-rel', () => route()); }
+  if (d.buy){ const g = rnIn('[aria-pressed=true]>:first-child'), k = o.l[d.buy].k; if (!E.buy(S, +d.buy)) return toast('소모품 칸이 가득 찼음'); sfx.stamp(); delete rn.pick; save(); return rnFly(g, k === 'card' ? '.rn-deck' : '.rn-rel', () => route()); }
   if (d.sv === 'heal'){ E.service(S, 'heal'); sfx.block(); delete rn.pick; return redo(); } if (d.sv === 'cut') return deckDlg('제거할 카드', i => { E.service(S, 'cut', i); sfx.stamp(); delete rn.pick; redo(); });
   if (d.rest === 'heal'){ const n = E.rest(S, 'heal'); rn.did = {k:'heal', n}; sfx.block(); return redo(); }
   if (d.rest) return deckDlg(d.rest === 'up' ? '다듬을 카드' : '태울 카드', i => { const c = S.deck[i]; if (E.rest(S, d.rest, i)) rn.did = {k:d.rest, c}; sfx.stamp(); redo(); }, c => d.rest !== 'up' || (!c.up && !c.curse), c => d.rest === 'up' ? {...c, up:1} : c);
@@ -218,11 +218,11 @@ function over(){
   if (!S.told){ S.told = 1; save(); const id = win ? 'out' + S.stage : loseId(); if (id) return once(id, over); }
   const s = S.stats, o = S.offer = S.offer || {ups:[]}, nw = o.nw = o.nw || G.unlock(); save(); if (rn.key !== o) rn = {key:o, at:-1, fresh:rnFresh(nw)}; rnWas = null;
   show('over'); const el = $('over'); el.dataset.p = S.phase; el.style.setProperty('--bg', `url(img/${st.bg}.webp)`); if (rn.at >= 0) return rnShow(el);
-  const up = CHAPTERS[st.ch].st[G.nth(S.stage) + 1], more = up !== undefined && G.isOpen(up) && M().st['b' + S.stage] === 1 ? `${iga(STAGES[up].name)} 열렸어요.` : S.diff < 2 ? '더 높은 난이도에 도전할 수 있어요.' : '가장 높은 난이도까지 끝냈어요.', lords = win ? chiefs(st) : [S.lostTo].filter(k => FOES[k]), goals = E.goalView(S), done = goals.filter(g => g.got).length;
+  const up = CHAPTERS[st.ch].st[G.nth(S.stage) + 1], more = up !== undefined && G.isOpen(up) && M().st['b' + S.stage] === 1 ? `${iga(STAGES[up].name)} 열렸음.` : S.diff < 2 ? '더 높은 난이도에 도전할 수 있음.' : '가장 높은 난이도까지 끝냈음.', lords = win ? chiefs(st) : [S.lostTo].filter(k => FOES[k]), goals = E.goalView(S), done = goals.filter(g => g.got).length;
   const got = [...o.ups.map(h => `<span class="medal on">${face(h)}<b>${M().heroes[h].lv}</b></span>`), ...s.gear.map(u => rnGear(u)?.pic || ''), o.note >= 0 && o.note !== null ? `<span class="n">${gi('m-note')}</span>` : ''].filter(Boolean), room = got.length > 6 ? 5 : 6;
   el.innerHTML = `<div class="rn-bg"></div><div class="rn-end${rn.in ? ' still' : ''}"><div class="rn-lie rn-n${lords.length}" aria-hidden="true">${lords.map(rnDown).join('')}</div>
     <div class="rn-report"><h1 class="ribbon">${win ? '보고서 회수 완료' : '회수 실패'}</h1><div class="sheet-p">
-      <div class="rn-marks"><span><b>${rnRate(s)}<i>%</i></b>정답률</span><span><b>${s.best}</b>최고 연속 정답</span></div><p class="rn-why">${rnLines(win ? `${names([].concat(st.boss).filter(k => FOES[k].boss))} 처리 완료. ${more}` : `${FOES[S.lostTo] ? `${FOES[S.lostTo].name}에게 쓰러졌어요. ` : ''}경험치와 잉크, 장비는 그대로 남아요.`)}</p>
+      <div class="rn-marks"><span><b>${rnRate(s)}<i>%</i></b>정답률</span><span><b>${s.best}</b>최고 연속 정답</span></div><p class="rn-why">${rnLines(win ? `${names([].concat(st.boss).filter(k => FOES[k].boss))} 처리 완료. ${more}` : `${FOES[S.lostTo] ? `${FOES[S.lostTo].name}에게 쓰러졌음. ` : ''}경험치와 잉크, 장비는 그대로 남음.`)}</p>
       <div class="rn-pay"><span>${gi('a-badge')}<b>${Math.round(s.xp)}</b><small>경험치</small></span><span>${gi('m-ink')}<b>${s.ink}</b><small>잉크</small></span>${goals.length ? `<span>${eu('u-flag')}<b>${done}<i> / ${goals.length}</i></b><small>판 목표</small></span>` : ''}</div>
       ${got.length ? `<div class="rn-loots">${got.slice(0, room).join('')}${got.length > room ? `<b>+${got.length - room}</b>` : ''}</div>` : ''}</div><i class="rn-stamp" aria-hidden="true"></i></div>
     <div class="rn-two"><button type="button" class="btn" data-more>자세히</button><button class="btn gold" type="button" data-home>사무실로</button></div></div>`;
@@ -237,7 +237,7 @@ function rnShow(el){
 function rnMore(){
   const s = S.stats, o = S.offer, gear = s.gear.map(rnGear).filter(Boolean), goals = E.goalView(S), row = (pic, name, tag, text) => `<li>${pic}<span><b>${name}</b> ${tag}<br><small>${text}</small></span></li>`;
   const b = pop('이번 판 기록', `<div class="rn-book"><dl class="rn-sums">${[['맞힌 문제', `${s.right} / ${s.n} (${rnRate(s)}%)`], ['최고 연속 정답', s.best], ['치명타', s.crit], ['직접 입력 성공', s.typed], ['판정', s.rule ? `${s.ruleOk} / ${s.rule}` : 0], ['푼 저주', s.cleared], ['얻은 경험치', Math.round(s.xp)], ['얻은 잉크', s.ink]].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-    ${goals.length ? `<h3 class="h">판 목표</h3>${rnGoals()}${o.goalGear ? `<p class="rn-note">${rnG('u-bag')}셋 다 채워 장비 1개를 더 받았어요</p>` : ''}` : ''}${o.ups.length ? `<h3 class="h">레벨이 오른 동료</h3><ul class="rows">${o.ups.map(h => row(`<span class="medal">${face(h)}</span>`, `${HEROES[h].name} ${M().heroes[h].lv}레벨`, '', rnUp(h))).join('')}</ul>` : ''}${gear.length ? `<h3 class="h">얻은 장비</h3><ul class="rows">${gear.map(x => row(x.pic, x.name, gtag(x.g), x.text)).join('')}</ul>` : ''}
+    ${goals.length ? `<h3 class="h">판 목표</h3>${rnGoals()}${o.goalGear ? `<p class="rn-note">${rnG('u-bag')}셋 다 채워 장비 1개를 더 받았음</p>` : ''}` : ''}${o.ups.length ? `<h3 class="h">레벨이 오른 동료</h3><ul class="rows">${o.ups.map(h => row(`<span class="medal">${face(h)}</span>`, `${HEROES[h].name} ${M().heroes[h].lv}레벨`, '', rnUp(h))).join('')}</ul>` : ''}${gear.length ? `<h3 class="h">얻은 장비</h3><ul class="rows">${gear.map(x => row(x.pic, x.name, gtag(x.g), x.text)).join('')}</ul>` : ''}
     ${s.wrong.length ? `<h3 class="h">틀린 문제 ${s.wrong.length}개</h3><div class="rn-miss">${s.wrong.map(i => `<button type="button" class="sheet-p" data-q="${i}"><b>${eng(topic(QS[i]))}</b><small lang="en">${stem(QS[i])}</small></button>`).join('')}</div>` : ''}</div>`);
   b.onclick = e => { const q = e.target.closest('[data-q]'); if (!q) return; const y = b.scrollTop; retry(q.dataset.q); $('pop').addEventListener('close', () => { if (!$('over').hidden && S){ rnMore(); $('popB').scrollTop = y; } }, {once:true}); };
 }
