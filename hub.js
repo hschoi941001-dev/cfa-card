@@ -160,7 +160,7 @@ $('hubMain').onclick = e => {
 
 /* 새 버전. BUILD는 이 화면이 몇 번째 판인지(sw.py가 sw.js와 함께 고침). 저장된 판 번호는 서비스 워커가 만든 저장소 이름 cfacard-N.
    같은 주소를 쓰는 다른 게임의 저장소는 이름이 달라 건드리지 않음. 새 판이 자리를 잡으면 처음 화면과 사무실에서는 한 번 다시 열고, 판 안에서는 알림만 띄웠다가 사무실로 나올 때 다시 엶 */
-const APP = '2.0', BUILD = 2, SW = navigator.serviceWorker, tabMem = {get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); return true; } catch(e){ return false; } }};
+const APP = '2.0', BUILD = 3, SW = navigator.serviceWorker, tabMem = {get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set(k, v){ try { v === null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); return true; } catch(e){ return false; } }};
 let stale = 0, asked = Date.now();
 const savedNo = async () => { try { return Math.min(...(await caches.keys()).map(k => +(/^cfacard-(\d+)$/.exec(k) || [])[1]).filter(Boolean)); } catch(e){ return 0; } };
 async function askNo(){ const n = await savedNo(); if ($('verNo')) $('verNo').textContent = n > 0 && n < Infinity ? n : '없음'; }

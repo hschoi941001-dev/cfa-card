@@ -490,16 +490,25 @@ function sheetTab(t){
   return `<div class="tab" lang="en"><table><caption>${en(t.cap || '')}</caption>${t.head ? `<thead><tr>${t.head.map((x, k) => x ? `<th scope="col"${c(k)}>${top(x)}</th>` : '<td></td>').join('')}</tr></thead>` : ''}<tbody>${t.rows.map(r => `<tr>${r.map((x, k) => k || num[0] ? `<td${c(k)}>${cut(x)}</td>` : `<th scope="row">${cut(x)}</th>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 }
 const given = q => `${q.passage ? `<div class="pass" lang="en">${q.passage.map(p => `<p>${en(p)}</p>`).join('')}</div>` : ''}${q.tab ? sheetTab(q.tab) : ''}`;
-const from = q => READS[q.s.split('-')[0]] || '';                        // 문항이 나온 Reading 이름
+const STDS = {pro1:'I: Professionalism', pro2:'I: Professionalism', mktin:'II: Integrity of Capital Markets', cli1:'III: Duties to Clients', cli2:'III: Duties to Clients', empl:'IV: Duties to Employers', anal:'V: Investment Analysis, Recommendations, and Actions', confl:'VI: Conflicts of Interest', resp:'VII: Responsibilities as a CFA Institute Member or CFA Candidate'};
+const from = q => { const r = q.s.split('-')[0]; return r === '91' && STDS[q.card] ? 'Guidance for Standard ' + STDS[q.card] : READS[r] || ''; };      // 문항이 나온 Reading 이름. 2027년부터 Guidance for Standards는 Standard마다 Reading이 따로 있음
 // 질문의 마지막 세 낱말("is closest to:")은 붙여 두어 끝줄에 한두 낱말만 남지 않게 함
 const quest = q => { const w = en(q.q).split(' '), n = [3, 2].find(n => w.length > n * 2 && w.slice(-n).join(' ').replace(/&\w+;/g, '&').replace(/[\u200b\u2060]/g, '').length <= 24); return `<p class="q" lang="en">${(n ? w.slice(0, -n).join(' ') + ' ' + w.slice(-n).join('\u00a0') : w.join(' ')).replace(/\bleast[ \u00a0](?:accurate|likely|appropriate)\b/g, '<u>$&</u>')}</p>`; };
-const body = (q, again) => `<p class="src"><span lang="en">${esc(from(q))}</span>${!again && prog[q.id]?.last === 'wrong' ? ' <b>틀렸던 문제</b>' : ''}</p>${quest(q)}${given(q)}`;
+const noteUrl = k => SECS[k] && `${NOTE_URL}${k.split('-')[0]}/${SECS[k][0]}`;      // 요약노트의 해당 절. 노트에 없는 N- 절은 undefined
+const body = (q, again) => `${!again && noteUrl(q.s) && !/^N-/.test(q.s) ? '<button type="button" class="to-note" data-note>개념 보기</button>' : ''}<p class="src"><span lang="en">${esc(from(q))}</span>${!again && prog[q.id]?.last === 'wrong' ? ' <b>틀렸던 문제</b>' : ''}</p>${quest(q)}${given(q)}`;
+// 카드 머리의 위력. 보기를 보고 풀거나 개념을 먼저 보면 줄어든 값
+const stakeOf = () => { const o = S.open, c = o.at ? null : S.fight.hand[o.i]; return !c ? EVENTS[S.event.id].name : c.curse ? '맞히면 저주 해제' : `${effIcons(c).map(([k, n]) => `<span>${eu(k)}${n}</span>`).join('')}<span>위력 ${pct(E.power(S, o.h, c, E.squad(S)) * (o.half || o.note ? E.halfMul(S, o.h) : 1))}</span>`; };
+// 풀기 전에 요약노트를 엶. 카드로 싸우는 문제는 처음 한 번 위력이 줄어든다고 알리고, 저주와 사건 문제는 바로 엶
+function openNote(){
+  const o = S.open, q = curQ(), go = () => window.open(noteUrl(q.s), '_blank', 'noopener'); if (o.at || o.note || o.half || S.fight.hand[o.i].curse) return go();
+  pop('개념 보기', `<p>${lines(`요약노트에서 이 문제의 개념을 읽고 와서 풀어요. 대신 이 카드의 위력이 원래의 ${pct(E.halfMul(S, o.h))}로 줄어요.`)}</p>`, '노트 열기', () => { o.note = 1; save(); $('stake').innerHTML = stakeOf(); go(); }, '그냥 풀기');
+}
 function ask(){
   const o = S.open, q = curQ(), c = o.at ? null : S.fight.hand[o.i]; if (o.stage === 'spot') return spot();
-  head(q, !c ? EVENTS[S.event.id].name : c.curse ? '맞히면 저주 해제' : `${effIcons(c).map(([k, n]) => `<span>${eu(k)}${n}</span>`).join('')}<span>위력 ${pct(E.power(S, o.h, c, E.squad(S)) * (o.half ? E.halfMul(S, o.h) : 1))}</span>`, o.h); clock(true);
+  head(q, stakeOf(), o.h); clock(true);
   const typed = q.kind === 'num' && !o.half;
   $('sheetBody').innerHTML = body(q) + (o.first || (q.kind === 'num' && o.half) ? `<div class="why"><h3>첫걸음</h3>${esc(q.hint)}</div>` : '') + (typed ? '' : `<div class="opts">${o.order.map((k, i) => `<button type="button" class="opt" data-k="${k}" ${o.cut?.includes(k) ? 'disabled' : ''}><span class="k">${ABC[i]}</span><span lang="en">${en(q.o[k])}</span></button>`).join('')}</div>`);
-  $('sheetBody').scrollTop = 0; $('sheetFoot').hidden = !typed; $('sheetFoot').innerHTML = ''; whole = false; if (typed){ const b = $('sheetBody'); pad(true); if (b.scrollHeight > b.clientHeight + 1) pad(false); } peek(); $('sheetTitle').focus({preventScroll:true});
+  $('sheetBody').scrollTop = 0; $('sheetFoot').hidden = !typed; $('sheetFoot').innerHTML = ''; ba.clear(); if (typed){ if (plainNum(o.expr)) ba.put(+o.expr.replace('−', '-')); else o.expr = ''; const b = $('sheetBody'); pad(true); if (b.scrollHeight > b.clientHeight + 1) pad(false); } peek(); $('sheetTitle').focus({preventScroll:true});
 }
 /* 보기가 화면 아래로 밀려난 긴 문제: 종이 끝에 보기로 내려가는 단추를 둠 */
 function peek(){
@@ -507,17 +516,8 @@ function peek(){
   if (far && !t){ t = document.createElement('button'); t.type = 'button'; t.className = 'more-down'; t.innerHTML = `보기로 가기${eu('u-next')}`; t.onclick = () => { const v = b.querySelector('button.opt, button.seg'); b.scrollTo({top:b.scrollTop + v.getBoundingClientRect().top - b.getBoundingClientRect().top - Math.max(20, b.clientHeight - (b.lastElementChild.getBoundingClientRect().height + 34)), behavior:calm() ? 'auto' : 'smooth'}); }; b.after(t); } else if (!far) t?.remove();
 }
 $('sheetBody').addEventListener('scroll', peek, {passive:true});
-/* 계산기. 식은 글자로 지님: 숫자와 + − × ÷ ^. 맨 앞과 연산자 바로 뒤의 −는 음수 표시. 거듭제곱, 곱셈과 나눗셈, 덧셈과 뺄셈 순으로 셈 */
-const NUMB = /^−?(?:\d+\.?\d*|\.\d+)/, LAST = /(?:(?:^|(?<=[+−×÷^]))−)?(?:\d+\.?\d*|\.\d+)$/, OPER = /[+−×÷^]$/;
-function parts(x){ const l = []; while (x){ const m = l.length % 2 ? /^[+−×÷^]/.exec(x) : NUMB.exec(x); if (!m) return null; l.push(m[0]); x = x.slice(m[0].length); } return l.length % 2 ? l : null; }
-// 값을 식에 적는 글자로. 안에서는 유효숫자 12자리까지 지님
+/* 숫자를 다듬는 도움 함수. 값은 유효숫자 12자리까지 씀 */
 function inPlain(v){ v = +v.toPrecision(12); return !isFinite(v) || Math.abs(v) >= 1e15 ? null : (/e/.test(v) ? v.toFixed(18).replace(/\.?0+$/, '') : String(v)).replace(/^-0?$/, '0').replace('-', '−'); }
-const asNum = s => +String(s).replace('−', '-');
-function calc(x){
-  const l = parts(x)?.map((v, i) => i % 2 ? v : asNum(v)); if (!l) return null;
-  for (const ops of ['^', '×÷', '+−']) for (let i = 1; i < l.length;) if (ops.includes(l[i])){ const [p, o, q] = l.slice(i - 1, i + 2); l.splice(i - 1, 3, o === '^' ? p ** q : o === '×' ? p * q : o === '÷' ? p / q : o === '+' ? p + q : p - q); } else i += 2;
-  return isFinite(l[0]) && Math.abs(l[0]) < 1e15 ? +l[0].toPrecision(12) : null;
-}
 /* 직접 입력 채점: 입력값을 문항이 정한 소수 자리(dp)로 반올림해 견줌. 글자에 자릿수를 붙여 반올림해야 1.005 같은 값이 어긋나지 않음 */
 const roundTo = (x, d = 0) => +(Math.round(+`${x}e${d}`) + `e-${d}`), sameNum = (q, a, b) => roundTo(a, q.dp) === roundTo(b, q.dp);
 const optNum = s => +String(s).replace(/[−–]/g, '-').replace(/[^\d.-]/g, '');      // 보기의 숫자만. "$147 million"은 147
@@ -525,26 +525,32 @@ const optNum = s => +String(s).replace(/[−–]/g, '-').replace(/[^\d.-]/g, '')
 function nearNum(q, x){ const a = roundTo(x, q.dp), off = v => Math.abs(a - v), gap = off(q.num); return !sameNum(q, x, q.num) && gap <= Math.min(10 ** -(q.dp || 0), Math.abs(q.num) * .0025) + 1e-9 && OPTS.every(k => isAns(q, k) || off(optNum(q.o[k])) > gap); }
 /* 답의 단위가 %인데 계산기에 나온 0.12를 그대로 냈으면 12%로 봄. bp도 같음. 단위를 바꾼 값이 세 보기 가운데 하나일 때만이고, 낸 값 그대로 보기에 있으면 바꾸지 않음 */
 const inUnit = (q, x) => { const hit = v => nearNum(q, v) || OPTS.some(k => sameNum(q, v, isAns(q, k) ? q.num : optNum(q.o[k]))); return hit(+x) ? +x : ({'%':[100], bp:[100, 1e4]}[q.unit] || []).map(m => +(x * m).toPrecision(12)).find(hit) ?? +x; };
+// 계산기의 PV, PMT는 나간 돈이면 음수로 나옴. 답은 모두 크기를 묻는 양수라 부호를 떼고 봄. 음수 보기에 있는 값이면 그대로 둠
+const noSign = (q, x) => x < 0 && !OPTS.some(k => sameNum(q, x, optNum(q.o[k]))) ? -x : x;
 const numText = q => Number(q.num).toLocaleString('ko-KR', {minimumFractionDigits:q.dp || 0, maximumFractionDigits:6}) + (q.unit || '');
 const DIGIT = ['', '첫째', '둘째', '셋째', '넷째'];
-// 보여 줄 때는 소수 여덟째 자리까지만. 음수 표시는 숫자에 붙이고 연산자는 양쪽을 띄움
-const pretty = x => { let l = [], m; while (x && (m = l.length % 2 ? /^[+−×÷^]/.exec(x) : NUMB.exec(x) || /^−/.exec(x))){ l.push(m[0]); x = x.slice(m[0].length); } return l.map((v, i) => { if (i % 2) return ` ${v} `; const [, s, a, b] = /^(−?)(\d*)(\.\d*)?$/.exec(v); return s + (a ? BigInt(a).toLocaleString('ko-KR') : a) + (b?.length > 9 ? (+('0' + b)).toFixed(8).slice(1).replace(/0+$/, '') : b || ''); }).join(''); };
-/* 자판. 실제 시험에서 쓰는 계산기처럼 맨 윗줄에 제곱근, 제곱, 거듭제곱, 역수, e의 거듭제곱을 둠. 긴 질문은 자판을 접고 넓게 읽음 */
-const KEYS = [...'√²^¹e', '7','8','9','÷','지움','4','5','6','×','⌫','1','2','3','−','%','0','000','.','+','='];
-const KEY_FACE = {'√':['√x','제곱근'], '²':['<span>x<sup>2</sup></span>','제곱'], '^':['<span>y<sup>x</sup></span>','거듭제곱'], '¹':['1/x','역수'], 'e':['<span>e<sup>x</sup></span>','e의 거듭제곱'], '⌫':[eu('u-back'),'한 글자 지우기']}, FUNC = {'√':v => v < 0 ? NaN : Math.sqrt(v), '²':v => v * v, '¹':v => 1 / v, 'e':Math.exp};
-let padOpen = false, whole = false;                                      // whole: 식 끝의 숫자가 계산해 나온 값이면 참. 이어서 숫자를 누르면 새로 적고, 지우면 통째로 지움
-const plainNum = x => /^\d+(\.\d+)?$/.test(x);
+/* 자판. 시험장에 들고 가는 BA II Plus와 단추 자리와 누르는 순서가 같음. 셈은 ba2.js가 함. 긴 질문은 자판을 접고 넓게 읽음
+   설정(소수 자리, 셈 순서, P/Y, C/Y, BGN)은 기기에 남기고, 작업표에 넣은 값은 실제 계산기처럼 다음 문제에도 남으므로 2ND CLR TVM으로 지우고 씀 */
+const ba = BA2(store.get('calc', {}) || {}), KEYS = 'CPT ENTER ↑ ↓ ON|OFF 2ND CF NPV IRR → N I/Y PV PMT FV % √x x2 1/x ÷ INV ( ) yx × LN 7 8 9 − STO 4 5 6 + RCL 1 2 3 = CE/C 0 . +/−'.split(' ');
+const FACE2 = {x2:'<i>x</i><sup>2</sup>', yx:'<i>y</i><sup><i>x</i></sup>', ex:'e<sup><i>x</i></sup>', '√x':'√<i>x</i>', '1/x':'1/<i>x</i>', 'x!':'<i>x</i>!', 'ON|OFF':'ON/OFF'};
+const KEY_SAY = {'↑':'위', '↓':'아래', '→':'한 글자 지우기', x2:'제곱', yx:'거듭제곱', '√x':'제곱근', '1/x':'역수', '+/−':'부호 바꾸기', 'ON|OFF':'자판 접기', '2ND':'둘째 기능', '(':'괄호 열기', ')':'괄호 닫기', 'CE/C':'지우기'};
+// 누르는 순서를 단추 모양으로. 2ND 다음 단추는 둘째 기능 이름으로 보여 줌
+const caps = s => { let two = false; return s.split(' ').map(k => { const n = two ? ba.SEC[k] : k, c = two ? 'two' : k === '2ND' ? 'sec' : ''; two = k === '2ND'; return /^[\d.]+$/.test(k) && !c ? `<span class="cn">${k}</span>` : `<kbd class="${c}">${FACE2[n] || n}</kbd>`; }).join(' '); };
+const keysOf = q => CALC[q.id] ? `<h3>BA II Plus로 풀기</h3><ol class="caps">${CALC[q.id].map(s => `<li>${caps(s)}</li>`).join('')}</ol>` : '';
+const HOW = [['새 문제를 풀기 전', '2ND FV', '앞 문제의 값을 지워요. CF와 DATA 안에서는 아래 순서로 지워요.', '2ND CE/C'], ['채권 가격, 대출, 연금', '6 N 3 I/Y 4 PMT 100 FV CPT PV', '숫자를 먼저 누르고 단추를 눌러 넣어요. 구할 값은 CPT 다음에 눌러요.'], ['나간 돈은 음수', '1000 +/− PV', '답이 음수로 나와도 그대로 제출하세요. 크기만 봐요.'], ['NPV와 IRR', 'CF 500 +/− ENTER ↓ 300 ENTER ↓ ↓ 400 ENTER', '첫 금액이 CFo예요. F는 같은 금액이 이어지는 횟수라 한 번이면 넘어가요.', 'NPV 8 ENTER ↓ CPT', 'IRR CPT'], ['평균과 표준편차', '2ND 7 12 ENTER ↓ ↓ 8 ENTER', '값을 다 넣은 뒤 STAT에서 아래로 내려가며 읽어요. Sx가 표본표준편차예요.', '2ND 8 ↓ ↓ ↓'], ['셈은 누른 차례대로', '2 + 3 × 4 =', '14가 아니라 20이 나와요. 곱셈을 먼저 하려면 괄호를 쓰세요.']];
+const howTo = () => pop('BA II Plus 쓰는 법', `<div class="how">${HOW.map(([t, ...l]) => `<h3>${t}</h3>${l.map(s => /[가-힣]/.test(s) ? `<p>${esc(s)}</p>` : `<p class="caps">${caps(s)}</p>`).join('')}`).join('')}<h3>내 계산기를 쓸 때</h3><p>게임은 P/Y 1, 소수 4자리로 맞춰 뒀어요. P/Y가 12로 되어 있는 기기도 있으니 시험 전에 똑같이 바꿔 두세요.</p><p class="caps">${caps('2ND I/Y 1 ENTER')}</p><p class="caps">${caps('2ND . 4 ENTER')}</p></div>`);
+let padOpen = false; const plainNum = x => /^−?\d+(\.\d+)?$/.test(x);
+const keyCls = k => /^[\d.]$|^\+\/−$/.test(k) ? 'dg' : k === '2ND' ? 'sec' : k === '=' ? 'eq' : /^(N|I\/Y|PV|PMT|FV)$/.test(k) ? 'tv' : '';
 function pad(open = padOpen){
-  const o = S.open, f = $('sheetFoot'), plain = plainNum(o.expr), sum = !plain && parts(o.expr)?.length > 1 && calc(o.expr) !== null, {unit:u = '', dp = 0} = curQ(); padOpen = open;
+  const o = S.open, f = $('sheetFoot'), v = ba.view(), sum = !v.err && ba.pending, ready = !sum && o.expr !== '', {unit:u = '', dp = 0} = curQ(); padOpen = open;
   if (!f.querySelector('.lcd')) f.innerHTML = `<button type="button" class="lcd" data-lcd aria-controls="keys"></button><p class="sr" aria-live="polite"></p>
-    <div id="keys"><div class="tape"></div><div class="keys" role="group" aria-label="계산기 자판">${KEYS.map(k => `<button type="button" data-p="${k}" class="${k === '=' ? 'eq' : k === '지움' ? 'clr' : /\d|\./.test(k) ? '' : FUNC[k] || k === '^' ? 'op fn' : 'op'}"${KEY_FACE[k] ? ` aria-label="${KEY_FACE[k][1]}"` : ''}>${KEY_FACE[k]?.[0] || k}</button>`).join('')}</div></div>
-    <div class="pad-act"><button type="button" class="btn" data-half>보기 보고 풀기${o.at || S.fight.hand[o.i].curse ? '' : `<small>위력 ${pct(E.halfMul(S, o.h))}</small>`}</button><button type="button" class="btn primary" data-submit>제출</button></div>`;
-  const lcd = f.querySelector('.lcd'), tape = f.querySelector('.tape'), was = lcd.dataset.say, now = pretty(o.expr);
-  const mark = u === '%' && +o.expr > 0 && +o.expr < 1 ? `= ${roundTo(o.expr * 100, dp + 2)}%` : u;      // 0.12를 %로 읽으면 얼마인지. %가 단위인 답은 모두 1 이상
-  const say = o.expr ? now + (plain ? ' ' + mark : '') : `${open ? '' : '눌러서 '}${dp ? `소수 ${DIGIT[dp]} 자리까지` : open ? '답을 숫자로' : '숫자를'} 적어요.${u ? ` 단위는 ${iya(u)}.` : ''}`;
-  lcd.innerHTML = `<span class="${o.expr ? 'num' : ''}">${o.expr ? now.replace(/ /g, '&nbsp;').replace(/(&nbsp;[+−×÷])&nbsp;/g, '$1 ') + (plain && u ? `<small>${mark}</small>` : '') : lines(say)}</span>${eu('u-next')}`; lcd.dataset.say = say;
-  lcd.classList.toggle('empty', !o.expr); lcd.classList.toggle('long', now.length > 17); lcd.setAttribute('aria-expanded', open); lcd.setAttribute('aria-label', `답 칸. ${say} 누르면 자판을 ${open ? '접어요' : '펴요'}.`); $('keys').hidden = !open; if (was && o.expr && was !== say) f.querySelector('.sr').textContent = say;
-  tape.classList.toggle('none', !o.tape.length); tape.innerHTML = o.tape.length ? o.tape.map(v => `<button type="button" data-t="${v}">${pretty(inPlain(v))}</button>`).join('') : '계산 결과가 여기 남아요. 누르면 다시 쓸 수 있어요.'; const go = f.querySelector('[data-submit]'); go.disabled = !plain && !sum; go.textContent = sum ? '계산' : '제출'; peek();
+    <div id="keys"><div class="keys" role="group" aria-label="BA II Plus 자판">${KEYS.map(k => { const s = ba.SEC[k]; return `<button type="button" data-p="${k}" class="${keyCls(k)}" aria-label="${KEY_SAY[k] || k}${s ? `, 둘째 기능 ${s}` : ''}"><small>${s ? FACE2[s] || s : ''}</small><b>${FACE2[k] || k}</b></button>`; }).join('')}</div></div>
+    <div class="pad-act"><button type="button" class="btn how-b" data-how aria-label="BA II Plus 쓰는 법">?</button><button type="button" class="btn" data-half>보기 보고 풀기${o.at || S.fight.hand[o.i].curse ? '' : `<small>위력 ${pct(E.halfMul(S, o.h))}</small>`}</button><button type="button" class="btn primary" data-submit>제출</button></div>`;
+  const lcd = f.querySelector('.lcd'), was = lcd.dataset.say, x = Math.abs(+o.expr.replace('−', '-')), mark = ready && u === '%' && x > 0 && x < 1 ? `= ${roundTo(x * 100, dp + 2)}%` : '';      // 0.12를 %로 읽으면 얼마인지. %가 단위인 답은 모두 1 이상
+  const ask = `${dp ? `소수 ${DIGIT[dp]} 자리까지` : '답을 숫자로'} 적어요.${u ? ` 단위는 ${iya(u)}.` : ''}`, blank = !open && ba.idle, say = blank ? '눌러서 ' + ask : `${v.lab} ${v.text} ${mark || u}`.trim();
+  lcd.innerHTML = `${blank ? `<span class="lcd-ask">${lines(say)}</span>` : `<span class="lcd-in"><span class="lcd-top"><span class="ind">${v.ind.map(t => `<i>${t}</i>`).join('')}</span><span class="to">${mark || (dp ? `소수 ${dp}자리` : '') + (u ? `${dp ? ', ' : '단위 '}${u}` : '')}</span></span><span class="lcd-main"><span class="lab">${esc(v.lab)}${v.eq ? ' =' : ''}</span><span class="num">${v.text}</span></span></span>`}${eu('u-next')}`; lcd.dataset.say = say;
+  lcd.classList.toggle('empty', blank); lcd.setAttribute('aria-expanded', open); lcd.setAttribute('aria-label', `답 칸. ${say}. ${blank ? '' : ask} 누르면 자판을 ${open ? '접어요' : '펴요'}.`); $('keys').hidden = !open; $('keys').classList.toggle('two', ba.second); if (was && was !== say) f.querySelector('.sr').textContent = say;
+  const go = f.querySelector('[data-submit]'); go.disabled = !ready && !sum; go.textContent = sum ? '계산' : '제출'; peek();
 }
 // 자판을 펼침. 표 아랫줄이 자판에 가려지면 머리글이 맨 위에 닿는 데까지만 글을 올려 줌
 function openPad(){
@@ -552,23 +558,14 @@ function openPad(){
   const low = t.getBoundingClientRect().bottom - v.bottom, top = (t.tHead || t).getBoundingClientRect().top - v.top; if (low > 0) b.scrollTop += Math.max(0, Math.min(low + 10, top - 4));
 }
 function foldPad(){ const at = $('keys').contains(document.activeElement); pad(false); if (at) $('sheetFoot').querySelector('.lcd').focus({preventScroll:true}); }
-// 계산해 나온 값을 식에 적고 테이프에 남김
-const keep = v => { const o = S.open; o.expr = inPlain(v); o.tape = [v, ...o.tape.filter(t => t !== v)].slice(0, 6); whole = true; };
 function press(k){
-  const o = S.open; let x = o.expr;
-  if (k === '지움') x = ''; else if (k === '⌫') x = whole ? x.replace(LAST, '') : x.slice(0, -1);
-  else if (FUNC[k]){ const v = calc(x), n = v === null ? NaN : FUNC[k](v); if (inPlain(n) !== null) keep(+n.toPrecision(12)); return pad(); }
-  else if (k === '='){ const v = calc(x); if (v !== null && parts(x).length > 1) keep(v); return pad(); }
-  else if (k === '%') x = x.replace(/(\d+\.?\d*|\.\d+)$/, m => inPlain(+m / 100));
-  else if (/[+−×÷^]/.test(k)){ if (x && x !== '−') x = x.replace(/[+−×÷^]−?$/, '') + k; else x = k === '−' ? k : ''; }
-  else { if (whole) x = x.replace(LAST, ''); if (k === '.'){ if (!/\.\d*$/.test(x)) x += /\d$/.test(x) ? '.' : '0.'; } else if (x.length < 60) x = (x + k).replace(/(^|[+−×÷^])(−?)0+(?=\d)/g, '$1$2'); }
-  if (k !== '%') whole = false; o.expr = x; pad();
+  if (k === 'ON|OFF') return foldPad(); const was = JSON.stringify(ba.settings); ba.press(k); const now = JSON.stringify(ba.settings), v = ba.value; if (now !== was) store.set('calc', ba.settings);
+  S.open.expr = ba.idle || ba.pending || !Number.isFinite(v) ? '' : inPlain(v) ?? ''; pad();
 }
 $('sheetFoot').onclick = e => {
   const b = e.target.closest('button'); if (!b || early(e)) return; if (b.dataset.p) return press(b.dataset.p); if ('lcd' in b.dataset) return padOpen ? foldPad() : openPad(); const o = S.open;
-  if (b.dataset.t){ const v = inPlain(+b.dataset.t); o.expr = o.expr === '−' ? inPlain(-b.dataset.t) : OPER.test(o.expr) ? o.expr + v : v; whole = true; return pad(); }
-  if ('half' in b.dataset){ o.half = 1; save(); return ask(); }
-  if ('submit' in b.dataset){ if (!plainNum(o.expr)) return press('='); const q = curQ(), x = inUnit(q, o.expr), unit = x !== +o.expr, near = nearNum(q, x), ok = near || sameNum(q, x, q.num); if (unit) o.expr = inPlain(x); return result({ok, typed:ok, near, unit}, null); }
+  if ('how' in b.dataset) return howTo(); if ('half' in b.dataset){ o.half = 1; save(); return ask(); }
+  if ('submit' in b.dataset){ if (ba.pending) return press('='); if (!plainNum(o.expr)) return; const q = curQ(), raw = noSign(q, +o.expr.replace('−', '-')), x = inUnit(q, raw), unit = x !== raw, near = nearNum(q, x), ok = near || sameNum(q, x, q.num); o.expr = inPlain(x); return result({ok, typed:ok, near, unit}, null); }
   if ('go' in b.dataset){ closeSheet(); const p = pending; pending = null; if (p?.event) return route(); if (p) after(p); }
 };
 function closeSheet(){ $('sheet').hidden = true; $('app').inert = false; document.body.style.overflow = ''; }
@@ -576,7 +573,7 @@ function closeSheet(){ $('sheet').hidden = true; $('app').inert = false; documen
 let marking = 0;
 function mark(b, then){ if (marking) return; b.classList.add('mark'); sfx.card(); if (calm()) return then(); marking = setTimeout(() => { marking = 0; if (S?.open && !$('sheet').hidden) then(); }, 190); }
 $('sheetBody').onclick = e => {
-  const b = e.target.closest('button'); if (!S?.open || b && early(e)) return; if (!b){ if (padOpen && $('keys')) foldPad(); return; } const q = curQ(), o = S.open;      // 문제 글을 누르면 자판을 접음
+  const b = e.target.closest('button'); if (!S?.open || b && early(e)) return; if (!b){ if (padOpen && $('keys')) foldPad(); return; } if ('note' in b.dataset) return openNote(); const q = curQ(), o = S.open;      // 문제 글을 누르면 자판을 접음
   if (b.dataset.k){ const k = b.dataset.k, ok = isAns(q, k), fast = +(spent() <= QUICK); return mark(b, () => { if (ok && q.seg && !o.at && !S.fight.hand[o.i].curse){ o.fast = fast; o.stage = 'spot'; save(); sfx.stamp(); return spot(); } if (o.fast === undefined) o.fast = fast; result({ok, half:!!o.half}, k); }); }
   if (b.dataset.s){ const s = +b.dataset.s, hit = q.seg[s][0] === '*'; mark(b, () => result({ok:true, crit:hit, miss:!hit, tried:s}, q.a)); }
 };
@@ -594,10 +591,10 @@ const more = q => q.more ? `<h3>함께 알아 두기</h3><p>${esc(knit(q.more))}
 const stepsOf = q => q.steps ? `<ol class="steps${q.kind === 'num' ? ' sum-up' : ''}">${q.steps.map(s => { const [, k, v] = /^(.+?: )(.{9,})$/.exec(s) || ['', '', s]; return `<li>${k ? `<span class="ln">${esc(k.trim())}</span> ` : ''}${v.split(/, (?=\D)/).map((x, i, l) => `<span class="ln">${esc(x)}${l[i + 1] ? ',' : ''}</span>`).join(' ')}</li>`; }).join('')}</ol>` : '';
 // CFA 요약노트로 가는 줄. l은 문항의 절(SECS의 열쇠) 목록. 하던 화면은 두고 새 창으로 엶
 // "N-"으로 시작하는 절은 노트에 아직 없는 2027년 새 내용이라 링크 대신 한 줄만 적음
-const noteTo = l => { const s = Object.keys(SECS).filter(k => l.includes(k)); return !s.length && l.some(k => /^N-/.test(k)) ? '<p class="note-to new"><span>2027년 시험에 새로 들어온 내용</span></p>' : s.length ? `<p class="note-to"><span>요약노트</span>${s.map(k => `<a href="${NOTE_URL}${k.split('-')[0]}/${SECS[k][0]}" target="_blank" rel="noopener"><small>${SECS[k][0]}</small> ${esc(SECS[k][1])}</a>`).join('')}</p>` : ''; };
+const noteTo = l => { const s = Object.keys(SECS).filter(k => l.includes(k)); return !s.length && l.some(k => /^N-/.test(k)) ? '<p class="note-to new"><span>2027년 시험에 새로 들어온 내용</span></p>' : s.length ? `<p class="note-to"><span>요약노트</span>${s.map(k => `<a href="${noteUrl(k)}" target="_blank" rel="noopener"><small>${SECS[k][0]}</small> ${esc(SECS[k][1])}</a>`).join('')}</p>` : ''; };
 // 계산 문제의 틀린 보기: 어떻게 하면 나오는 값인지. 내가 낸 값이나 고른 보기와 같은 줄을 짚어 줌
 function slipsOf(q, res, chosen, expr){
-  const mine = k => !res.ok && (chosen ? k === chosen : expr !== '' && sameNum(q, expr, optNum(q.o[k])));
+  const mine = k => !res.ok && (chosen ? k === chosen : expr !== '' && sameNum(q, optNum(expr), optNum(q.o[k])));
   return `<h3>자주 나오는 오답</h3><ul class="slips">${OPTS.filter(k => !isAns(q, k)).map(k => `<li${mine(k) ? ' class="mine"' : ''}><b lang="en">${en(q.o[k])}</b><span>${mine(k) ? `<small>${chosen ? '내가 고른 답' : '내가 낸 값'}</small>` : ''}<span>${esc(q.notes?.[k] || '')}</span></span></li>`).join('')}</ul>`;
 }
 // 판정 문항의 해설. l은 [답, 색, 설명], ask는 하나만 남았을 때의 물음. 오답 노트에서도 씀
@@ -606,13 +603,13 @@ const ruling = (q, l, ask) => `<p class="q full" lang="en">${en(q.full)}</p>${as
 function explain(q, {res = {ok:true}, chosen = null, order = OPTS, expr = '', plain} = {}){
   const list = stepsOf(q); let h = '';
   if (res.tried !== undefined && !res.crit) h += `<p class="src">${lines('정답은 맞혔어요. 거짓인 부분은 아래 붉은 글자예요.')}</p>`;
-  if (q.kind === 'num') return h + `<p class="q">${res.ok && !plain ? '정답' : '정답은'} <span class="nb">${numText(q)}</span>${!res.ok && chosen === null ? ` <span class="false nb">${fmt(expr)}${q.unit || ''}</span>` : !res.ok && chosen ? ` <span class="false nb" lang="en">${en(q.o[chosen])}</span>` : ''}</p>${res.near ? `<p class="round-ok">${lines(`반올림 차이라 맞은 것으로 봤어요. 정확한 값은 ${numText(q)}`)}</p>` : ''}${res.unit ? `<p class="round-ok">${lines(`단위를 ${q.unit}로 바꿔서 채점했어요.`)}</p>` : ''}<div class="why"><h3>푸는 법</h3><p>${esc(knit(q.hint))}</p>${list}${slipsOf(q, res, chosen, expr)}${more(q)}${noteTo([q.s])}</div><div class="again">${body(q, 1)}</div>`;
+  if (q.kind === 'num') return h + `<p class="q">${res.ok && !plain ? '정답' : '정답은'} <span class="nb">${numText(q)}</span>${!res.ok && chosen === null ? ` <span class="false nb">${fmt(expr)}${q.unit || ''}</span>` : !res.ok && chosen ? ` <span class="false nb" lang="en">${en(q.o[chosen])}</span>` : ''}</p>${res.near ? `<p class="round-ok">${lines(`반올림 차이라 맞은 것으로 봤어요. 정확한 값은 ${numText(q)}`)}</p>` : ''}${res.unit ? `<p class="round-ok">${lines(`단위를 ${q.unit}로 바꿔서 채점했어요.`)}</p>` : ''}<div class="why"><h3>푸는 법</h3><p>${esc(knit(q.hint))}</p>${list}${keysOf(q)}${slipsOf(q, res, chosen, expr)}${more(q)}${noteTo([q.s])}</div><div class="again">${body(q, 1)}</div>`;
   const ans = q.seg ? q.seg.map(s => s[0] === '*' ? `<span class="false">${en(s.slice(1))}</span>` : en(s)).join(' ') : en(q.o[q.a]);
   return h + `<p class="q ans" lang="en">${ans}</p><div class="why"><h3>${q.seg ? '왜 거짓일까' : '왜 이것일까'}</h3><p>${esc(knit(q.fix))}</p>${list}${more(q)}${noteTo([q.s])}</div>
     <div class="again">${body(q, 1)}<div class="opts">${order.map((k, i) => `<div class="opt ${isAns(q, k) ? 'good' : k === chosen ? 'bad' : ''}"><span class="k">${ABC[i]}</span><span><span lang="en">${en(q.o[k])}</span>${isAns(q, k) ? '<small>정답</small>' : k === chosen ? '<small>내가 고른 답</small>' : ''}${q.notes?.[k] ? `<small class="n">${esc(knit(q.notes[k]))}</small>` : ''}</span></div>`).join('')}</div></div>`;
 }
 function result(res, chosen){
-  clock(false); const o = S.open, q = curQ(), order = o.order, expr = o.expr; res.safe = o.safe; res.sure = o.sure; res.fast = o.fast ?? +(spent() <= QUICK); let go, stake;
+  clock(false); const o = S.open, q = curQ(), order = o.order, expr = o.expr; res.half = !!(res.half || o.note); res.safe = o.safe; res.sure = o.sure; res.fast = o.fast ?? +(spent() <= QUICK); let go, stake;
   if (o.at === 'event'){ S.open = null; const out = E.eventAnswer(S, q.id, res); pending = {event:1}; go = '확인'; stake = out; }
   else { const c = {...S.fight.hand[o.i]}, card = held.get(S.fight.hand[o.i]), old = prog[q.id]?.last === 'wrong', ev = E.play(S, o.i, o.h, res); pending = {ev, c, res, h:o.h, old, card}; S.open = null; stake = res.ok ? (res.crit || res.sure && !c.curse ? '치명타' : res.half ? '위력 감소' : '발동') : '불발'; go = !res.ok ? '알겠어요' : c.curse ? '저주 풀기' : ev.some(x => x.t === 'hit') ? '때리기' : '카드 내기'; }
   save(); reveal(q, stake, o.h, explain(q, {res, chosen, order, expr}), res.ok, go);
@@ -641,8 +638,8 @@ addEventListener('keydown', e => {
   if ($('pop').open || !$('coach').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
   if ($('sheet').hidden){ if (/^[123]$/.test(e.key) && !$('battle').hidden && onRule()) $('rule').children[e.key - 1]?.click(); return; }   // 판정 카드를 고른 동안 1, 2, 3으로 답
   if (S?.open?.stage === 'ask' && curQ().kind === 'num' && !S.open.half){
-    const k = {'*':'×','/':'÷','-':'−','Backspace':'⌫','Escape':'지움'}[e.key] || e.key;
-    if (/^([\d.+=%^]|×|÷|−|⌫|지움)$/.test(k)){ e.preventDefault(); return press(k); }
+    const k = {'*':'×','/':'÷','-':'−','^':'yx','Backspace':'→','Escape':'CE/C','ArrowUp':'↑','ArrowDown':'↓'}[e.key] || e.key;
+    if (/^([\d.+=%()×÷−→]|yx|CE\/C)$/.test(k) || padOpen && /^[↑↓]$/.test(k)){ e.preventDefault(); return press(k); }
     if (e.key === 'Enter' && (e.target.tagName !== 'BUTTON' || 'lcd' in e.target.dataset && S.open.expr)){ e.preventDefault(); const b = $('sheetFoot').querySelector('[data-submit]'); b.disabled ? press('=') : b.click(); }
   } else { const n = {KeyA:1, KeyB:2, KeyC:3}[e.code] || e.key; if (/^[1-5]$/.test(n)) $('sheetBody').querySelectorAll('button.opt,button.seg')[n - 1]?.click(); }   // 보기 셋, 거짓 찾기 조각은 다섯까지
 });
