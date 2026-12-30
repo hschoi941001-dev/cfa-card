@@ -87,7 +87,7 @@ function bkCards(ch){
 const stem = q => en(q.std ? q.full : [...(q.passage || []), q.q].join(' '));      // 문제의 앞부분. 해설은 답을 고른 뒤에만
 function bkWrong(ch){
   const l = E.wrongs(CHAPTERS[ch].st[0]), n = l.length, at = BK.wr[ch] = Math.max(0, Math.min(BK.wr[ch] || 0, n - 1)), i = l[at], q = QS[i];
-  if (!n) return [tally(0, 0, '오답').replace('0 / 0', '0'), G.ids[ch].some(i => prog[i]) ? '<div class="wr none"><i class="wr-end"></i><p>남은 오답 없음</p></div>' : `<div class="wr none">${gi('m-note')}<p>아직 푼 문제 없음</p></div>`];
+  if (!n) return [tally(0, 0, '오답').replace('0 / 0', '0'), G.ids[ch].some(i => prog[i]) ? '<div class="wr none"><i class="wr-end"></i><p>틀린 문제를 모두 다시 맞혔어요.</p></div>' : `<div class="wr none">${gi('m-note')}<p>아직 푼 문제가 없어요.</p></div>`];
   return [`<div class="wr-nav${n > 9 ? ' long' : ''}"><button type="button" class="iconbtn" data-wr="-1" aria-label="앞 문제" ${at ? '' : 'disabled'}>${eu('u-back')}</button><b>${at + 1} / ${n}</b><button type="button" class="iconbtn" data-wr="1" aria-label="다음 문제" ${at < n - 1 ? '' : 'disabled'}>${eu('u-next')}</button></div>`,
     `<div class="wr"><article class="wr-q${BK.way ? BK.way > 0 ? ' next' : ' prev' : ''}">${cardPic(q.card, 'span', 'wr-art')}<svg class="wr-x" viewBox="0 0 100 100" aria-hidden="true"><path d="M9 15C15 8 21 8 26 14C46 38 70 62 95 80C97 84 93 88 88 86C58 72 28 46 9 15Z"/><path d="M90 8C95 10 95 16 91 21C70 48 44 74 14 95C8 97 4 92 8 87C32 60 62 34 90 8Z"/></svg><div class="wr-t"><h2>${eng(topic(q))}</h2><small>${floorNo(CARDS[q.card].st)} ${qtype(q)}</small><p lang="en">${stem(q)}</p></div><button type="button" class="btn red" data-again="${i}">다시 풀기</button></article><p class="wr-say">${gi('n-ghost')}4개부터 지도에 되살아난 오답이 나타남</p></div>`];
 }
@@ -111,7 +111,7 @@ function bkTale(){
     ${all.map(s => floor(s) + (after[s + 1] ? side(...after[s + 1]) : '')).join('')}
     ${faces('쓰러진 새벽', [1, 2, 3, 4].filter(i => has('lose' + i) && STORY['lose' + i]).map(i => `<button type="button" class="tl-p" data-story="lose${i}">${me}<b>${LOSE[i - 1]} 번째</b></button>`))}
     ${faces('합류', Object.keys(HEROES).filter(h => has('join_' + h) && STORY['join_' + h]).map(h => `<button type="button" class="tl-p" data-story="join_${h}"><span class="medal">${face(h)}</span><b>${HEROES[h].name}</b></button>`))}
-    ${faces(`난로 대화 ${M().camp.length} / ${CAMP.length}`, M().camp.filter(i => CAMP[i]).map(i => `<button type="button" class="tl-p tl-duo" data-camp="${i}" aria-label="${wa(HEROES[CAMP[i].of[0]].name)} ${HEROES[CAMP[i].of[1]].name}">${CAMP[i].of.map(h => `<span class="medal">${face(h)}</span>`).join('')}</button>`), '동료 둘의 조합이 맞으면 난로에서 들을 수 있음')}</div>`];
+    ${faces(`난로 대화 ${M().camp.length} / ${CAMP.length}`, M().camp.filter(i => CAMP[i]).map(i => `<button type="button" class="tl-p tl-duo" data-camp="${i}" aria-label="${wa(HEROES[CAMP[i].of[0]].name)} ${HEROES[CAMP[i].of[1]].name}">${CAMP[i].of.map(h => `<span class="medal">${face(h)}</span>`).join('')}</button>`), '특정 동료 둘이 함께하면 난로에서 대화를 들을 수 있어요.')}</div>`];
 }
 // 쪽지: 과목마다 12장. 고른 쪽지는 위에 크게
 function bkNotes(ch){
@@ -144,7 +144,7 @@ function retry(i){
   const b = pop(eng(topic(q)), `<div class="review bk-rv">${P ? `<p class="q full" lang="en">${en(q.full)}</p><p class="ask">${P.ask}</p>` : body(q, 1)}<div class="opts">${l.map(([k, t], n) => `<button type="button" class="opt" data-re="${k}"><span class="k">${ABC[n]}</span><span lang="en">${en(t)}</span></button>`).join('')}</div></div>`, '해설 보기', () => {}, '닫기');
   const show = k => {
     const ok = k && right(k), mine = k && !ok ? [[P?.[k][2], 'bad', '내가 고른 답']] : [];
-    b.innerHTML = `<div class="review bk-rv">${k ? `<p class="re-say${ok ? '' : ' no'}"><b>${ok ? '정답' : '오답'}</b>연습이라 기록은 바뀌지 않음</p>` : ''}${P ? ruling(q, [[P[q.std][2], 'good', '정답'], ...mine]) : explain(q, {res:{ok:ok || !k}, chosen:k || null, plain:1})}</div>`;
+    b.innerHTML = `<div class="review bk-rv">${k ? `<p class="re-say${ok ? '' : ' no'}"><b>${ok ? '정답' : '오답'}</b>오답 기록은 전투에서 맞혀야 지워져요.</p>` : ''}${P ? ruling(q, [[P[q.std][2], 'good', '정답'], ...mine]) : explain(q, {res:{ok:ok || !k}, chosen:k || null, plain:1})}</div>`;
     $('popF').innerHTML = '<button type="button" class="btn" data-no>닫기</button>'; turned = performance.now(); b.onclick = null; b.scrollTop = 0; evenLines(b); if (k) ok ? sfx.stamp() : sfx.no();
   };
   evenLines(b); b.onclick = e => { const x = e.target.closest('[data-re]'); if (x) show(x.dataset.re); };
